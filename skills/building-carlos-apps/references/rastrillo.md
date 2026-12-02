@@ -89,7 +89,13 @@ personality goes on, not the finished look. Then build with
 `skill/design.md` (the `rst-` vocabulary, tokens, themes, the thin app
 stylesheet) and `skill/partials.md`. An explicit design brief or an
 existing app's design system can justify another foundation; name that
-choice rather than silently replacing the default.
+choice rather than silently replacing the default. From v0.53.0 the base
+is Fiesta 2, which styles the `rst-` vocabulary in its attribute
+spelling only (`rst-btn="primary"`, not `class="rst-btn"`), apart from a
+few utility classes such as `rst-sr-only`. An app upgrading to v0.53.0
+or later runs `rastrillo doctor -fix` right after `go get`, with the CLI
+at the app's version, or its pages are unstyled; that release's
+`CHANGELOG.md` entry has the steps.
 
 JavaScript: build each screen from links and forms, then enhance it with
 small vanilla scripts as freely as the product needs, ES modules, an
