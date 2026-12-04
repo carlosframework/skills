@@ -38,8 +38,9 @@ serves which CARLOS choice (tenancy.md has the choices):
 | Handing a person from one origin to another | `assertion` | `docs/site/reference/assertion.md` |
 | Server-blind apps | `crypto`, `keyring`, `vault`, `webauthn`, `passkey` | `docs/site/reference/` |
 | Work a person watches, or work on a clock | `jobs`, `background`, `carlos` (the platform's tick) | `skill/background.md` |
+| Mail or webhooks that must survive a restart, deploy or sleep | `outbox` (v0.54.0+): enqueue inside the change's transaction; `Options.NextDue` and `NextDueChanged` wake a hibernating instance when a send comes due | `skill/background.md` "Durable sends", `docs/site/outbox.md` |
 | Files | `blobs` (the object store, never disk) | `skill/data.md` |
-| An API and agents acting for a person | `api`, `mcp`, `apitoken`; `oauth` so Claude Code, Codex, claude.ai and ChatGPT connect by address (it needs sign-in; never put a secret in the MCP URL) | `skill/api.md`, `skill/mcp.md` |
+| An API and agents acting for a person | `api`, `mcp`, `apitoken`; `oauth` so Claude Code, Codex, claude.ai and ChatGPT connect by address (it needs sign-in; never put a secret in the MCP URL); `oauth.Config.Devices` (v0.54.0+, off by default) adds the device flow (RFC 8628) for an agent that is not the person's browser | `skill/api.md`, `skill/mcp.md`, `docs/site/reference/oauth.md` |
 | Images, fonts or scripts from another host | `Options.CSPAllow` adds sources to the CSP; never replace `DefaultCSP` by hand | `skill/port.md`, `skill/scripts.md` |
 | Tables of figures and charts (bar, line, sparkline), server-drawn SVG with no script | `ui` partials `data-table`, `chart-bar`, `chart-line`, `sparkline` over the `chart` package (v0.51.0+) | `skill/partials.md` |
 | Live regions | `live` | `skill/live.md` |
