@@ -31,6 +31,7 @@ a particular deployment. Check the console response and the app's own channels.
 | Ship a root filesystem or a non-Go runtime on an owned fleet | [Rootfs apps](platform/rootfs.md) |
 | Share a temporary static site, set response headers or cache public assets at edges | [Static delivery and assets](platform/delivery.md) |
 | Attach domains, use regional placements or choose a default region | [Domains and regions](platform/domains.md) |
+| Fix links, redirects or emails that show the platform hostname instead of a custom domain | [Links and mail on a custom domain](platform/domains.md#links-and-mail-on-a-custom-domain) |
 | Run an app command, query data, scope team credentials or tune request limits | [Runtime and authority](platform/runtime.md) |
 | Place apps on an account-owned fleet or configure its secret key | [Fleets](platform/fleets.md) |
 | Share a local server or folder privately on a devbox | [Devbox](platform/devbox.md), not a public deployment |
