@@ -17,8 +17,7 @@ carlos email enable --app <app>
 ```
 
 The identity defaults to the app's **own host**
-(`<app>.<sqid>.<apps domain>`, `oncarlos.com` on Carloku), so the signing domain matches the domain of
-the links inside the mail. Credentials arrive as env —
+(`<app>.<sqid>.<apps domain>`, `oncarlos.com` on Carloku). Attaching a custom domain does not change it. The platform never rewrites a message's body either, so the links inside are whatever the app writes; see [Behind a custom domain](#behind-a-custom-domain). Credentials arrive as env —
 `CARLOS_SMTP_HOST`, `_PORT`, `_USER`, `_PASS`, `_FROM`. Transport is
 submission on 587 with STARTTLS. `--env-prefix MAILER` renames the whole set
 to `MAILER_HOST`, `MAILER_PORT`, and so on, for an app that already reads
@@ -64,6 +63,13 @@ Then:
 | `carlos email test --app <app> --to me@example.com` | Sends a REAL message through a throwaway credential, then revokes it |
 | `carlos email credentials create\|list\|revoke` | Standalone credentials for something not running on CARLOS; the password is shown **once** |
 | `carlos email rotate --app <app> [--finish]` | Two-phase key rotation — new key delivered, then the old one retired |
+
+### Behind a custom domain
+
+An app enabled without `--from` sends as `noreply@` its platform host, and the links in its mail point wherever the app builds them. Behind a custom domain, both can show the platform hostname. They are fixed separately:
+
+- **Links.** Set the app's origin setting (`<APP>_ORIGIN` in a rastrillo app) to `https://<custom domain>`. See [Links and mail on a custom domain](domains.md#links-and-mail-on-a-custom-domain).
+- **Sender.** Run `carlos email enable --app <app> --from noreply@<custom domain>` and publish the records it prints. On an app that already sends, running `enable` again with `--from` moves its From address.
 
 ### Three things that will bite
 

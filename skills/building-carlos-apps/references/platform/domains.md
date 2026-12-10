@@ -56,6 +56,20 @@ wider, or another account, the edge strips the `Domain` and the cookie
 goes back only to the hostname that set it. Custom domains are left as
 they are.
 
+## Links and mail on a custom domain
+
+Attaching a domain gives the app another name. It does not change the address the app has for itself. `CARLOS_HOST` stays the instance's platform hostname (`<app>.<account>.<apps domain>`), whichever name the visitor used. A request on the custom domain arrives with that domain in `Host` and in `X-Forwarded-Host`.
+
+So anything the app builds from `CARLOS_HOST` keeps the platform hostname: sign-in links in email, redirects and absolute URLs. A rastrillo app takes its address from `<APP>_ORIGIN` (the app's package name in capitals) and falls back to `https://$CARLOS_HOST`. Its CSRF check uses the same value. After attaching, set it to the custom domain:
+
+```sh
+carlos env set --app feed FEED_ORIGIN=https://feed.example.com
+```
+
+Each running instance picks it up when the platform restarts it with the new config, and a sleeping one when it wakes. An app on another framework needs the same change in whatever setting it reads for its own address.
+
+Mail keeps going out from the platform hostname too, because the sending identity is set separately. To send from the custom domain, run `carlos email enable --app feed --from noreply@feed.example.com` and publish the DNS records it prints. See [Email](email.md#behind-a-custom-domain).
+
 ## One domain, one instance in each region
 
 The regional-domain source in pinned platform commit `a2e23ba0` adds:
@@ -133,3 +147,4 @@ Sources: `docs/site/cli.md` (`carlos apps`, `carlos deploy`, `carlos domains`);
 `internal/domains/claims.go`; `internal/edge/regional.go`; pinned platform
 source `a2e23ba0` (2026-10-31). Buying and cookie `Domain` handling:
 `docs/site/cli.md` at v0.34.1.
+Custom-domain address: `internal/activator/backend_exec.go` (`CARLOS_HOST`), `internal/edge/homemap.go` and `internal/edge/alias_test.go` (`Host`, `X-Forwarded-Host`), rastrillo `origin.go`, `internal/console/apimail.go` (default sending identity), at v0.57.0.
