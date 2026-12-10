@@ -133,6 +133,12 @@ The body's `signature` is the scanner database version, not the request MAC.
 Callback-key configuration and `carlos store scan rotate-webhook-key` are
 operator responsibilities. Polling needs no callback key.
 
+## Browser uploads and media
+
+For uploads straight from a browser (`carlos store uploads`) and for
+turning uploaded video or audio into files for playback, read
+[media](media.md).
+
 ## Maintenance sources
 
 - `docs/site/cli.md` (`carlos instances` private storage and `carlos store`)
