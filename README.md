@@ -77,7 +77,8 @@ and Tito along the way; refreshed October 2026 to lead with tenancy and
 trust classes across the full gallery of app shapes, for platform v0.28
 and rastrillo v0.28; refreshed November 2026 to interview the operator
 first, ask where to host, treat JavaScript as progressive enhancement,
-and catch up with platform v0.34 and rastrillo v0.31. Contains no secrets, hostnames of
+and catch up with platform v0.34 and rastrillo v0.31; refreshed
+December 2026 for media conversion and live streams, at platform v0.57. Contains no secrets, hostnames of
 boxes, account ids, or private links; verified with baseline and
 retrieval tests on fresh agents before publishing. The values layer
 underneath is [the eleven factors](https://11factor.org).

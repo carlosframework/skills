@@ -161,11 +161,11 @@ Read only when the current task requires a platform concept; do not load this as
   redirect someone else's credentials.
 - **Plans and limits**: a deployment may give each account a plan that
   caps apps and instances running, how soon apps sleep, storage, email,
-  bandwidth, PDFs and the shortest schedule. Plans are dormant unless the
+  bandwidth, PDFs, media minutes and the shortest schedule. Plans are dormant unless the
   deployment configures a plan catalog; with none there are no limits.
   Near a limit, owners get warnings and a grace period, after which the
   capped action is refused; at twice a limit some stages skip notice
-  and reach running apps: email pauses for the day, PDFs answer `402`,
+  and reach running apps: email pauses for the day, PDFs and media conversions answer `402`,
   bandwidth is throttled, and over awake hours live connections close
   and instances are put to sleep after 15 minutes (docs/site/plans.md). Don't promise a plan's
   numbers; read them from the deployment.
