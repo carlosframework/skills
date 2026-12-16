@@ -73,8 +73,43 @@ its environment (`CARLOS_STORE_BUCKET`, `CARLOS_STORE_REGION`,
 carries up to 5 GB. For anything over a few hundred megabytes from a
 phone, use multipart: the server starts the upload and presigns one URL
 per part (each at least 5 MiB but the last), the browser `PUT`s the parts
-and reads each `ETag`, and the server completes the upload. Only then
-does the server ask for the conversion.
+and reads each `ETag`, and the server completes the upload and checks
+its size (below). Only then does the server ask for the conversion.
+
+### The platform sets no upload size limit; your app must
+
+Nothing on the platform caps one object or one upload. A browser holding
+presigned part URLs can keep going to S3's own ceiling of 10,000 parts
+and 5 TiB. The only storage limit is the account's plan allowance:
+account-wide, measured by a daily sweep, and it refuses uploads only
+after grace and notice, or at twice the limit. It will not stop one
+oversized file. A bucket policy can't cap a multipart object's size
+either, so the app's presigning server is the only place a limit can
+live. Never present "no size limit" to the user as a feature.
+
+Before building uploads, agree the maximum file size with the user. Check
+it against what the app will do with the file: a video it can never
+convert (see [Limits](#limits)) should be refused before it is uploaded.
+Put the maximum in one named constant, such as `MAX_UPLOAD_BYTES`, and
+tell the user the number, in the plan and in the upload form.
+
+Then enforce it on the server, in three places:
+
+1. **Before the upload starts.** The browser sends the file's size and
+   type. Refuse a size over the maximum, or a type the app can't use,
+   before creating the multipart upload or presigning anything. Keep the
+   declared size with the upload's id.
+2. **When presigning.** Choose one part size, at least 5 MiB and at least
+   the declared size divided by 10,000. Presign only as many `UploadPart`
+   URLs as that size needs, each with its exact `Content-Length` signed
+   in, and refuse any other part number. A single presigned `PUT` signs
+   the declared `Content-Length` the same way.
+3. **After completing.** Once `CompleteMultipartUpload` returns,
+   `HeadObject` the key. If the object is over the maximum, or not the
+   size declared, delete it and refuse the upload. Don't convert it.
+
+Abort the multipart upload when the browser gives up rather than leaving
+it for the day-old cleanup.
 
 ## Converting
 
@@ -194,3 +229,5 @@ Source: platform `docs/site/media-conversion.md`,
 `docs/site/live-streams-bring-your-own-livekit.md`, `docs/site/plans.md`
 and `docs/site/cli.md` (`carlos media`, `carlos store uploads`,
 `carlos store credential`) at v0.57.0; Carloku catalog `2026-12-10-v1`.
+The upload size section rechecked against `docs/site/media-conversion.md`
+and `docs/site/plans.md` at v0.62.0.

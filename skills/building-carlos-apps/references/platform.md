@@ -10,13 +10,15 @@ For exact flags, use `carlos <verb> --help`. An installed CLI may be newer
 than its console; a feature in source does not prove it is enabled there.
 
 Capability coverage checked against platform source `a2e23ba0` on 2026-10-31,
-with later additions checked against v0.34.1 (2026-11-04) and v0.57.0
-(2026-12-10, media conversion and live streams).
+with later additions checked against v0.34.1 (2026-11-04), v0.57.0
+(2026-12-10, media conversion and live streams) and v0.62.0 (2026-12-16,
+the limits page).
 Existing release dates describe historical rollouts, not a guarantee about
 a particular deployment. Check the console response and the app's own channels.
 
 | Current task | Open |
 |---|---|
+| Design a feature that moves files, media, email, PDFs or bulk data; find a hard limit | [Limits](platform/limits.md); agree the app's own limits with the user first |
 | Authenticate, select a destination or describe a mutation | [Access](platform/access.md) |
 | Understand accounts, channels, environments or service credentials | [Concepts](platform/concepts.md) |
 | Find the command when its name is unknown | [Command map](platform/commands.md); search it for the capability |

@@ -35,6 +35,11 @@ For the simple first-app defaults, use [getting-started](../getting-started/SKIL
   should be and with what personality, and where to host: the interview
   in [getting-started](../getting-started/SKILL.md). For a port, take
   their reason as given and show the gains first.
+- Before designing any feature that moves files, media, email, PDFs or
+  bulk data, read [platform limits](references/platform/limits.md) and
+  agree the app's own limits with the user, such as the largest upload.
+  Where the platform sets no limit, the app must set and enforce one;
+  never present a missing limit as a feature.
 - Use Rastrillo's scaffold and the framework skill at the app's installed
   version. Its UI components and tokens are the base the operator's
   personality goes on, through a thin app CSS layer; respect an
@@ -58,6 +63,7 @@ For the simple first-app defaults, use [getting-started](../getting-started/SKIL
 | Choose encryption, app shape or identity | [Decisions](references/decisions.md) |
 | Lay out where to host, or run off the platform | [Hosting](references/hosting.md) |
 | Implement Rastrillo handlers, models or UI | [Framework](references/rastrillo.md); then the installed framework skill and its relevant topic |
+| Check what the platform caps before designing uploads, media, email, PDFs or bulk data | [Platform limits](references/platform/limits.md) |
 | Deploy, operate, add a platform service, debug or inspect costs | [Platform topic index](references/platform.md); open only the matching topic |
 | Set project rules or assess a departure from CARLOS principles | [Principles](references/principles.md) |
 | Port an app from another stack | The interview in [getting-started](../getting-started/SKILL.md), then Rastrillo's skill/port.md |

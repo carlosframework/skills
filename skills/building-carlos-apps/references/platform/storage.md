@@ -139,6 +139,13 @@ For uploads straight from a browser (`carlos store uploads`) and for
 turning uploaded video or audio into files for playback, read
 [media](media.md).
 
+The platform sets no per-object or per-upload size limit. The account's
+plan storage allowance is account-wide, measured daily, and won't stop one
+oversized upload. The app's server must enforce its own maximum: read
+[the platform sets no upload size limit; your app must](media.md#the-platform-sets-no-upload-size-limit-your-app-must)
+before building any upload, browser or not. Every other limit an app can
+hit is in [limits](limits.md).
+
 ## Maintenance sources
 
 - `docs/site/cli.md` (`carlos instances` private storage and `carlos store`)
