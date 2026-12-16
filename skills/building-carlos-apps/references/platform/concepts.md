@@ -70,7 +70,8 @@ Read only when the current task requires a platform concept; do not load this as
   duration, `passkey` step-up, `promote_approvals`, and
   `change_approvals` (which also guards editing/removing the channel
   and fast-tracking through its bake). `canary/<slug>` stays a reserved
-  platform namespace outside any pipeline: always allowed, zero bake,
+  platform namespace outside any pipeline: allowed from any rung (unless email
+  submission is on and the build lacks `--mail submit`), zero bake,
   per-session dead ends. Apps with no pipeline keep the legacy frozen
   ladder (`edge → beta → stable`, holds 0/24h/72h, unconditional
   passkey on stable — reaching stable cuts a semver tag). `--hotfix`, the
@@ -104,8 +105,11 @@ Read only when the current task requires a platform concept; do not load this as
   under a memory ceiling set from the staged manifest plus CPU and IO
   limits, and
   with **no access to loopback or private addresses on the box** except
-  its DNS resolver — so an app cannot reach a sibling over `127.0.0.1`,
-  and one that grows past its tier is OOM-killed and restarted rather
+  its DNS resolver, so an app cannot reach a sibling over `127.0.0.1`.
+  (A system operator can allow an app up to 8 private addresses, ranges
+  or, on v0.59.0 or later boxes, host names for managed services, with
+  `carlos apps set --egress-allow`; ask.) An instance
+  that grows past its tier is OOM-killed and restarted rather
   than allowed to take the box's other tenants with it. On such a box the
   working directory is the instance's data directory, the one its
   database is in, so a relative path like `./data/blobs` lands beside
@@ -126,10 +130,11 @@ Read only when the current task requires a platform concept; do not load this as
   on a channel and hostname belonging to one branch: `canary/<slug>` and
   `<slug>-<app>.<sqid>.<domain>` (one label since v0.24.0, so slug and
   app together are at most 63 characters), the slug defaulting to the git
-  branch. Promotion into a canary is never refused and costs no rung — canary
+  branch. Promotion into a canary is refused only when email submission is on
+  and the build lacks `--mail submit`, and costs no rung: canary
   channels sit outside every pipeline, so a build that has ridden one
   still enters the pipeline fresh. Seven-day lease, refreshed on every
-  re-promote. It is a URL, not a traffic split.
+  re-promote; an expired lease only warns. It is a URL, not a traffic split.
 - **Service credential** — a bearer token a *server* holds rather than a
   person: a CI job that ships, a signup flow that creates an instance per
   customer. `carlos services create --role <r> --app <app> <name>` mints
@@ -142,8 +147,8 @@ Read only when the current task requires a platform concept; do not load this as
   still needs a person; CI sets `CARLOS_SERVICE_TOKEN` and
   `CARLOS_CONSOLE` and runs `carlos deploy` as usual), `publish` (ship
   releases), `instance` (create, delete, repoint and move the app's
-  instances, attach its domains, write its path routes, read its logs,
-  errors and analytics), `operate`, and `admin` (which includes minting
+  instances, attach its domains, read its logs, errors and analytics;
+  path maps are owner-only since v0.50.0), `operate`, and `admin` (which includes minting
   store IAM users — a real handover). No role can run
   `carlos instances enable` or mint another credential. [Provisioning instances](instances.md).
 - **Path routes** — one hostname split by its first path segment:

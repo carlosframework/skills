@@ -75,15 +75,47 @@ For planned replacement:
 5. rotate platform-minted store, email, and relay credentials;
 6. confirm `STALE` is zero.
 
-If a box or its private key may be compromised, detach that box first. Rotating
-its bearer token does not evict an already connected tunnel, while
-`carlos fleets detach-box <fleet> <box>` stops the box from reading the
-platform store. Do not use key replacement as a substitute for detachment.
+Keep the old private key until every instance has started under the new
+one. Each instance's `<host>.env`, `instance.key` and `report.token` are
+kept sealed to the box's secrets key, and a box without the key a copy was
+sealed to won't start that instance: put the old key back. Those sealed
+values (`CARLOS_ADMIN_TOKEN`, `CARLOS_INSTANCE_KEY`, `instance.key`,
+`report.token`) can't change once sealed; a box that finds a different
+value refuses to start the instance.
+
+If a box or its private key may be compromised, `detach-box` is what stops
+it: rotating its bearer token does not evict an already connected tunnel,
+and key replacement is no substitute. A box that has ever run an instance
+detaches only once its instances have moved and its machine is
+terminated (below).
 
 In direct-bucket mode, `carlos secrets set` refuses when the account owns a
 fleet because the CLI cannot safely choose a sealing key. Unset
 `CARLOS_DEPLOYMENT_BUCKET` and `CARLOS_DEPLOYMENT_DIR`, authenticate with
 `carlos auth login`, and set the value through the console.
+
+## Boxes, saved copies and recovery
+
+- **Removing a box on purpose:** `carlos fleets drain <fleet> <box>`,
+  wait for its instances to move, terminate the machine, then
+  `carlos fleets detach-box --terminated <fleet> <box>`. Drain before you
+  terminate: writes the box never uploaded are lost with it.
+- **Planned work on a box you run:** `carlos fleets maintenance start` and
+  `end`, one box at a time.
+- **Saved copies:** an instance tied to a box or moved to another needs a
+  saved copy of its database to start there; without one it stays
+  stopped rather than starting empty. Label, drain, detach, add-box and
+  maintenance commands list instances with no known copy and ask first. A
+  script must name every listed host with `--accept-no-saved-copy`
+  (v0.62.0), or nothing changes.
+- **A stopped instance:** `carlos instances list` gives the REASON. If the
+  database has no saved copy, ask support. Only if the app keeps nothing
+  on its box: `carlos releases pull v12 --app shop --out v12`,
+  `carlos ship --from-release v12 --app shop --version v12-stateless
+  --stateless`, then promote that version.
+- **Managed fleets**, where the deployment offers them, add and remove
+  boxes with `carlos fleets boxes add|remove` and show progress in
+  `carlos fleets show`.
 
 ## Understand public routing
 

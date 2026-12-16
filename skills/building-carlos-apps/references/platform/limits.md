@@ -1,7 +1,8 @@
 # 🤖 Platform limits
 
 Read before designing a feature that moves files, media, email, PDFs or
-bulk data. Each line is a hard limit, what it means for the app, and where
+bulk data. It is a design checklist, not every number the platform has.
+Each line is a hard limit, what it means for the app, and where
 it is explained. Where the platform sets no limit, the app must set its
 own: agree it with the user, state it, and enforce it on the server.
 
@@ -13,21 +14,23 @@ rather than promising a number.
 ## Uploads and object storage
 
 - **No per-object or per-upload size limit.** The app chooses a maximum,
-  tells the user, and enforces it on its presigning server.
-  [Media](media.md#the-platform-sets-no-upload-size-limit-your-app-must)
+  tells the user, and checks it before and after every upload, single or
+  multipart. [Uploads](uploads.md#the-platform-sets-no-upload-size-limit-your-app-must)
 - **One presigned `PUT` carries up to 5 GB.** Larger files must be
-  multipart. [Media](media.md#uploads-from-the-browser)
+  multipart. [Uploads](uploads.md#uploads-from-the-browser)
 - **Multipart parts are at least 5 MiB, except the last.** Pick one part
-  size per upload. [Media](media.md#uploads-from-the-browser)
-- **Unfinished multipart uploads are removed after a day.** A resumable
-  upload has a day to finish. [Media](media.md#uploads-from-the-browser)
+  size per upload. AWS S3 adds its own limits (10,000 parts, 5 TiB per
+  object). [Uploads](uploads.md#the-platform-sets-no-upload-size-limit-your-app-must)
+- **Browser uploads: unfinished multipart uploads are removed after a
+  day**, so a resumable browser upload has a day to finish.
+  [Uploads](uploads.md#uploads-from-the-browser)
 - **Browser uploads allow up to 8 origins**, each `https://` with no
-  wildcard, and don't follow hostname changes. An app on more hostnames
-  than that serves its upload page from one of them.
-  [Media](media.md#uploads-from-the-browser)
+  wildcard, or `http://localhost:<port>` while developing, and don't
+  follow hostname changes. An app on more hostnames than that serves its
+  upload page from one of them. [Uploads](uploads.md#uploads-from-the-browser)
 - **A store that ever had versioning on can't use browser uploads or media
   conversion**, and versioning can't be turned off. Decide before turning
-  it on. [Media](media.md#before-the-first-conversion)
+  it on. [Storage](storage.md#versioning)
 - **The plan's storage allowance is account-wide and measured once a
   day.** Over it, new uploads are refused after 7 days' grace and 3 days'
   notice, or straight away at twice the limit. Downloads, listing and
@@ -36,14 +39,16 @@ rather than promising a number.
 - **A store's size is a daily figure.** Don't use `carlos store status` as
   a live quota; an app with per-user quotas counts its own bytes.
   [Storage](storage.md)
-- **Scanning skips objects over 25 MiB by default.** A skipped object has
-  no verdict, so large uploads can't rely on a scan.
-  [Storage](storage.md#request-scanning-honestly)
-- **At most 1,000 environment stores per app by default.** That caps one
-  store per instance. [Storage](storage.md#scope-storage)
+- **Scanning skips objects over 25 MiB by default** and doesn't hold up
+  uploads or conversion. A skipped object has no verdict. The scan API
+  allows about 120 requests a minute per app.
+  [Uploads](uploads.md#scanning-is-separate)
+- **At most 1,000 environment stores per app by default**, approval or
+  not. That caps one store per instance. [Storage](storage.md#scope-storage)
 
 Source: platform `docs/site/media-conversion.md`, `docs/site/plans.md`,
-`docs/site/cli.md` (`carlos store`, `carlos store scan`).
+`docs/site/scan-callbacks.md`, `docs/site/cli.md` (`carlos store`,
+`carlos store scan`); AWS's Amazon S3 quotas page for the S3 limits.
 
 ## Media conversion
 
@@ -119,12 +124,15 @@ Source: platform `docs/site/plans.md`, `docs/site/cli.md`
   most 64 MB. **`carlos db pull`** from there fetches at most 2 GB. Reports
   and exports beyond that belong in the app.
   [Runtime](runtime.md#read-database-copies-across-regions)
-- **Only sleeping instances have a database copy**; fleet and pool
-  instances have none. [Runtime](runtime.md#read-database-copies-across-regions)
+- **Only instances that can sleep have a database copy `carlos db` can
+  read**, and a busy one can be ahead of it; fleet and pool instances
+  can't be read this way. [Runtime](runtime.md#read-database-copies-across-regions)
 - **`carlos instances create --seed-file` takes a SQLite file up to 4
   GiB.** [CLI docs](https://carlosframework.com/docs/cli#carlos-instances)
-- **A secret read from stdin is at most 64 KiB.**
-  [CLI docs](https://carlosframework.com/docs/cli#carlos-secrets)
+- **One secret read from stdin is at most 64 KiB**, trailing newline
+  included. [CLI docs](https://carlosframework.com/docs/cli#carlos-secrets)
+- **One config change carries at most 1 MiB**, all its keys together.
+  [Runtime](runtime.md#config-from-scripts)
 
 Source: platform `docs/site/cli.md` (`carlos run`, `carlos db`,
 `carlos instances`, `carlos secrets`).
@@ -134,37 +142,53 @@ Source: platform `docs/site/cli.md` (`carlos run`, `carlos db`,
 - **Rate limits per instance:** busy at 64 requests in flight; while busy,
   16 in flight per address; a backstop of 300 requests a second per
   address with bursts of 1,000. Up to 8 path prefixes get their own
-  numbers, and a plan can cap how far they are raised. A server calling
-  the app from one address can hit the share.
+  numbers, and a plan can cap how far they are raised. A box refuses only
+  once its operator sets `enforce` (the default only counts); then a
+  refusal is `429` with `Retry-After`. A server calling the app from one
+  address can hit the share.
   [Runtime](runtime.md#set-per-instance-request-limits)
-- **Instance memory:** `small` 256 MiB, `standard` 512 MiB, `large` 1 GiB,
+- **Instance memory**, set by a system operator (`carlos apps show` reads
+  it): `small` 256 MiB, `standard` 512 MiB, `large` 1 GiB,
   `xlarge` 2 GiB; above `standard` is refused when it is more than a
-  quarter of the smallest box's memory. Bigger sizes only on an owned
-  fleet. Work done in the instance, such as resizing images, must fit.
+  quarter of the smallest box's memory. On an owned fleet, `4g` to `192g`
+  leave the box the larger of 1 GiB or an eighth of its memory, and with
+  more than one copy a size may use at most half the box's room. Work done
+  in the instance, such as resizing images, must fit.
   [CLI docs](https://carlosframework.com/docs/cli#carlos-apps)
 - **Edge page cache keeps bodies up to 8 MiB**, uncompressed.
   [CLI docs](https://carlosframework.com/docs/cli#caching-pages-at-the-edge)
+- **Request bodies forwarded between boxes:** when the edge must read a
+  body in full before passing it to another box, it has a configured size
+  limit (`413`) and a 10-second deadline (`408` for non-login requests),
+  before the app sees anything. Send large files to the store.
+- **Event streams held while an instance sleeps:** up to 1,000 per host,
+  opened with `carlos_hold=1` and resumed with `Last-Event-ID`.
+  [Hosting](../hosting.md#what-carlos-platform-does-for-you)
 - **High availability apps:** during a release or maintenance, requests
   with a body over 64 KiB or of unknown length can get `503` with
   `Retry-After: 10`, and WebSockets open over 60 seconds close. Send
-  uploads to the store and retry.
-  [High availability](https://carlosframework.com/docs/high-availability)
+  uploads to the store and retry. [Availability](availability.md#ways-to-stay-up)
 - **Logs and errors are kept 7 days or 50 MiB per app on each server**,
   whichever runs out first.
   [CLI docs](https://carlosframework.com/docs/cli#carlos-logs)
 
 Source: platform `docs/site/rate-limits.md`, `docs/site/cli.md`
 (`carlos apps`, `carlos instances`, `carlos logs`),
-`docs/site/high-availability.md`.
+`docs/site/high-availability.md`, `docs/site/stateless-replicas.md`;
+release notes v0.44.0 (forwarded bodies) and v0.41.0 (held streams).
 
 ## Ship, deploy and static sites
 
-- **No release size limit is documented.** Don't promise one either way.
-- **Asset folders:** up to 8 per release, each at most 128 bytes.
+- **Release manifest at most 1 MiB; a static site at most 100,000
+  entries**, files and directories counted. No limit on the artifact's
+  bytes is documented: don't promise one either way.
+- **Asset folders:** up to 8 per release, each path at most 128 bytes.
   [Delivery](delivery.md#public-asset-copies-for-process-apps)
-- **Unsigned image sizes:** 1 to 8, each 16 to 4096 pixels; any other
-  size needs a signed URL.
-  [CLI docs](https://carlosframework.com/docs/cli#carlos-ship)
+- **Image resizing isn't available.** `--image-sizes` and `carlos images`
+  exist as groundwork, but no v0.62 server resizes images; resize in the
+  app or at upload.
+- **Ten new apps a day per account**; `carlos share` links draw on the
+  same allowance.
 - **`_redirects` up to 2,000 rules; `_headers` up to 100 paths.**
   [Delivery](delivery.md#static-redirects)
 - **Temporary apps:** at most 20 per account, living 1 hour to 30 days.
@@ -173,7 +197,9 @@ Source: platform `docs/site/rate-limits.md`, `docs/site/cli.md`
   plan can set a longer shortest period. [Schedules](schedule.md)
 
 Source: platform `docs/site/cli.md` (`carlos ship`, `carlos deploy`,
-`carlos schedule`), `docs/site/plans.md`.
+`carlos schedule`, `carlos share`), `docs/site/plans.md`; release notes
+v0.30.1 (manifest), v0.44.0 (static entries), v0.33.5 (daily apps) and
+v0.62.0 (image resizing).
 
 ## Plan caps
 
@@ -192,9 +218,17 @@ bandwidth, awake hours, PDFs and media minutes. At twice the limit, some
 stop without waiting for notice: email pauses until midnight UTC, PDFs and
 conversions answer `402`, storage refuses uploads, and bandwidth is slowed
 to 5 requests a second with bursts of 30 across the account's instances.
-At twice the awake hours, after notice, live connections close and
-instances sleep after 15 minutes awake. Read the account's own figures; don't promise a
-plan's numbers. [Concepts](concepts.md#concepts)
+At twice the awake hours, after 3 days' notice, the apps are slowed the
+same way, live connections close, new ones are refused, and instances
+sleep after 15 minutes awake.
+
+When a paid plan or pack falls (a downgrade, a lapsed subscription),
+whatever the smaller plan doesn't cover is turned off after 7 days'
+grace and 3 days' notice: apps and instances beyond the count, newest
+first, extra workers, and custom domains on a plan without them. Data is
+kept, and owners choose what stays on the account's keep page. Read the
+account's own figures; don't promise a plan's numbers.
+[Plans docs](https://carlosframework.com/docs/plans#when-a-plan-lapses)
 
 Source: platform `docs/site/plans.md`, `docs/site/cli.md`
 (`carlos share`).

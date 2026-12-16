@@ -45,9 +45,11 @@ words. Keep working on whatever does not depend on the answers.
 5. **Where do they want to host it?** Set out the options in a line
    each and ask; do not assume one. Carloku is the hosted, zero-ops
    option, a convenience running CARLOS Platform, an open-source stack
-   built for these apps, and it includes a lot: zero-downtime deploys,
-   instances per customer, sleep and wake, continuous backups, uploads,
-   email, schedules, TLS and logs, with nothing to set up; they can also self-host that platform, join
+   built for these apps, and it includes a lot: deploys that start beside
+   the running build, instances per customer, sleep and wake, databases
+   copied off the box as they change, uploads, email, schedules, TLS and
+   logs, with nothing to set up, and high availability for accounts that
+   have it (chosen when the app is created); they can also self-host that platform, join
    their own boxes, use a host they already have an account with (Fly,
    Render, Railway, Miren), deploy to their Kubernetes cluster, or run
    the binary on any server. Ask what they already run: anything that
@@ -73,7 +75,20 @@ needs it. If the operator has not answered yet, propose a personality
 from what the product is for, build to ready-for-customers, and tell
 them what you chose.
 
-## 3. Build locally
+## 3. Settle what shapes the build
+
+If the slice takes files from people, plays video or audio, sends email
+or PDFs, runs work on a clock, moves bulk data or must survive a server
+failure, read
+[decide before designing](../building-carlos-apps/references/platform.md#decide-before-designing)
+and that row's page before building it, even locally. For any upload,
+agree the largest file the app accepts with the operator, put it in one
+named constant, say it in the upload form, and enforce it on the server
+before and after the upload: the platform sets no size limit of its own
+([uploads](../building-carlos-apps/references/platform/uploads.md)).
+Never present a missing limit as a feature.
+
+## 4. Build locally
 
 1. Scaffold with the framework's own tool; do not hand-write its wiring:
 
@@ -125,6 +140,7 @@ scoping.
 | Deploy the built app or a static site to a CARLOS console, then verify it | [Deployment](references/deploy.md) after setup |
 | Commit, review or troubleshoot a first app | [Workflow](references/workflow.md) |
 | Release again or make a routine change | [Iteration](references/iteration.md) |
+| Take uploads, play media, send email or PDFs, or keep the app up through a server failure | [Decide before designing](../building-carlos-apps/references/platform.md#decide-before-designing); then that row's page |
 | Add a platform capability, diagnose an app, or inspect costs | [Platform topic index](../building-carlos-apps/references/platform.md); choose one relevant topic |
 
 On a CARLOS console, use the `carlos` CLI and console API for platform

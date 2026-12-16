@@ -48,7 +48,11 @@ The answers to handle, from the apps that run this:
 | Status | Meaning | Do |
 |---|---|---|
 | `201` | Created | Wait for `/api/version`, then hand off |
-| `409` | That host already exists (or a sibling app owns the label) | Never treat it as yours: pick a new label. On a *retry of your own timed-out call*, a 409 means the first call worked |
+| `409` | That host already exists, a sibling app owns the label, or earlier data remains at the address (the message names lock, files, replica or other) | Never treat it as yours: pick a new label. On a *retry of your own timed-out call*, `GET` the instance and check it is yours before handing off; a 409 alone doesn't prove the first call worked |
+| `503` | Capacity unknown or no box with room (high availability regions, named pools) | Nothing was created; retry after 60 seconds or the `Retry-After` given |
+
+A host that held one of your instances can come back with its data via
+`"restore": true` on the create ([availability](availability.md#getting-things-back)).
 | `429` | The credential's own rate limit (it is separate from any person's, so a signup burst never starves your promotes) | Show a sentence and a retry; never loop |
 | `502` / timeout | The console could not complete the write | Retry once with the **same** host |
 | `400` | Bad body, or a host that is not one label plus the manifest's domain | A bug on your side; fail loudly |
@@ -79,22 +83,22 @@ marketing).
 
 - The hostname must be one the app holds: `carlos domains attach --app
   <hub-app> example.com` first.
-- The map is written **whole** through the API, by a person or by the
-  hub app's `instance`/`publish` credential:
-  `PUT /api/cli/apps/<account>/<hub-app>/domains/example.com/paths` with
-  `{"paths": {"acme": "acme.<tenant-domain>", "globex": "globex.<tenant-domain>"}}`.
-  Keys are one bare path segment (no slash); values are hostnames of
-  existing routes. Publish the full map from your own records every time —
-  a lost delta desyncs silently, a whole republish repairs. `{"paths": {}}`
-  clears it; a body without the `paths` wrapper is refused, so a typo can
-  never wipe the map.
+- **Only account owners can change a map** (since v0.50.0), so a hub's
+  service credential can't publish it. Write it whole from the CLI or the
+  console's domain page:
+  `carlos domains paths example.com --app <hub-app> --set /acme=acme.<tenant-domain> --set /globex=globex.<tenant-domain>`,
+  or `--file` for the whole map, or `--clear`. Each write replaces the
+  whole map, so publish it from your own records every time. Values are
+  hostnames of existing routes; paths under `/.carlos` can't be mapped.
+  Plan tenant onboarding around an owner's step, or give each tenant its
+  own hostname instead.
 - **Targets must belong to the same account** (they may be another app of
   that account — a hub app pointing at tenant-app instances is the
   intended shape).
-- **Targets must live on the same box as the hostname's own route.** A
-  target homed elsewhere is silently ignored and its prefix falls through
-  to the hostname's route. That caps a path-routed product at one box
-  today; cross-box path targets are a filed platform request.
+- **Targets can live on any box.** The box that receives the request
+  makes at most one hop to the target's box, with the Host and path
+  unchanged. Pages reached across boxes are never response-cached, so
+  each such request reaches the app and wakes it.
 - A write goes live in about five seconds. `carlos domains paths --app
   <hub-app> example.com` prints what was published; `carlos routes`
   shows what the box actually applied.

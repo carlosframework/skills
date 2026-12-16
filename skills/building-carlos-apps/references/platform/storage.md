@@ -8,9 +8,16 @@ storage backend or scanner. Use `carlos store status` and API refusals as the
 capability answer. Never create cloud buckets, IAM users, scanner resources, or
 approvals outside CARLOS to make a member command work.
 
-## Approve the account, then create stores
+## Check the plan, then create stores
 
-An account owner applies once:
+Where the account's plan includes storage, `carlos store create` sets it up
+straight away, with no application (sponsored accounts still need
+approval). A plan can also require scanning: its stores scan every object
+and block infected ones from the moment the store is made, and it can't
+have per-environment, per-instance or client-encrypted stores. Read the
+account's plan before designing around either.
+
+Otherwise an account owner applies once:
 
 ```sh
 carlos store apply --account bac --note "uploads for the service"
@@ -28,7 +35,8 @@ carlos store status --app hello
 `create` declares and provisions through the console; repeat it to resume a
 partial provision. `status` shows declaration, provisioning, config drift, and
 a daily rather than live size measurement. A decline deletes nothing already
-provisioned.
+provisioned. Approval doesn't lift the default cap of 1,000 environment
+stores per app.
 
 ## Scope storage
 
@@ -133,18 +141,29 @@ The body's `signature` is the scanner database version, not the request MAC.
 Callback-key configuration and `carlos store scan rotate-webhook-key` are
 operator responsibilities. Polling needs no callback key.
 
-## Browser uploads and media
+## Versioning
 
-For uploads straight from a browser (`carlos store uploads`) and for
-turning uploaded video or audio into files for playback, read
-[media](media.md).
+```sh
+carlos store versioning on --app hello
+carlos store versions --app hello --key uploads/a1b2.bin
+carlos store restore --app hello --key uploads/a1b2.bin --version <id>
+```
 
-The platform sets no per-object or per-upload size limit. The account's
-plan storage allowance is account-wide, measured daily, and won't stop one
-oversized upload. The app's server must enforce its own maximum: read
-[the platform sets no upload size limit; your app must](media.md#the-platform-sets-no-upload-size-limit-your-app-must)
-before building any upload, browser or not. Every other limit an app can
-hit is in [limits](limits.md).
+Old versions undo deletes and overwrites. They are kept 30 days after
+they stop being current, or `--keep-days` up to 365; the period can rise
+but never fall. Once on, versioning stays on. Old versions count toward
+the store's size and the plan's storage. Restore copies a version back
+and refuses one over 5 GiB. A versioned store can't use browser uploads
+or media conversion, and a store already using either refuses
+versioning: decide before building uploads.
+
+## Uploads and media
+
+Before building any upload, read [uploads](uploads.md): the platform sets
+no per-object or per-upload size limit, so the app's server enforces its
+own maximum, and scanning runs beside uploads rather than in front of
+them. For video and audio playback, read [media](media.md). The design
+checklist of platform limits is [limits](limits.md).
 
 ## Maintenance sources
 

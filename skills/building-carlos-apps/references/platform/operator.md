@@ -35,6 +35,12 @@ running build and last apply outcome; `carlos system rollback` undoes it;
 `--spread 10m` staggers a stable roll. The console is an app — update it
 with `carlos deploy --app console`. Owner of the ops account only.
 
+A spread alone can update two boxes holding copies of the same stateless
+app at once, and then no copy serves. Hold every copy-holding box but one
+(`--hold <fleet>/<label>`), wait until `carlos system status` shows it
+`current` and its copies are healthy in `carlos instances list`, then
+`carlos system release` the next one.
+
 To stand one up, follow the public walkthrough,
 [https://carlosframework.com/platform/self-host/](https://carlosframework.com/platform/self-host/).
 It is AWS-oriented and uses OpenTofu templates from a public repository,

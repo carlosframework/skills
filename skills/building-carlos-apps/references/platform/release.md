@@ -20,16 +20,17 @@ entry channel, declares the route, and watches the URL until
 `carlos instances enable`, not `carlos instances create`, not a separate
 `carlos domains attach`.
 
-`--host` is required on the **first** static deploy and only that one. A
-static app has no instance record yet, so there is nothing to resolve the
-host from; that deploy writes the record, and afterwards plain `carlos
-deploy` resolves host and channel by itself. Give it a custom domain and
-the deploy attaches that too, printing the DNS records to publish.
+Pass `--host` on the first static deploy for a custom hostname. Without
+it, a claimed app with a channel gets its platform host
+(`<app>.<sqid>.<apps domain>`) minted for it, from CI too with a Publish
+service credential; with no channel to mint onto, the deploy refuses and
+names `--host`. Afterwards plain `carlos deploy` resolves host and channel
+by itself. Give it a custom domain and the deploy attaches that too,
+printing the DNS records to publish.
 
-Expect the URL to take up to a minute after `promoted` prints. A static
-route trusts its resolved channel pointer for about 60 seconds, so the old
-page can outlive the promote by that long — `carlos deploy` already waits
-past one such window, and says so while it waits.
+From v0.62.0 a promoted static site goes live everywhere within seconds.
+On an older deployment a far region could keep the old page for a minute
+or more; `carlos deploy` waits and says so while it waits.
 
 ### A static site has no instance, and must not be given one
 
@@ -90,8 +91,12 @@ rather than quietly repaired, because the same string has to serve as
 both a channel segment and part of a hostname label: lowercase letters,
 digits, dashes, and at most 63 characters with the app name. `carlos canary ls` shows each canary's host, what it serves,
 which config bundle it is bound to and what is left of its seven-day
-lease; `rm` deletes the instance record and the host stops being served.
-The channel lapses on its own.
+lease. An expired lease only warns: the canary keeps serving and nothing
+is deleted. `rm` deletes the instance record and the host stops being
+served; the channel stays. `carlos canary retire` deletes the channel once
+no host follows it and the app's instances have been unchanged for 15
+minutes. With email submission on, a canary needs a build shipped with
+`--mail submit` too.
 
 **If the app carries config, pass `--environment`.** This is the trap,
 and it is worth stating in full because the failure looks like an app
@@ -188,6 +193,15 @@ were serving, and `carlos deploy` names the failure and exits non-zero;
   that destination `"target": "linux-amd64"` in `.carlos/config` and
   build with `RELEASE_GOARCH=amd64`. Check the target's arch before you
   ship.
+- **Without git, the name comes from the build.** With no `--version` and
+  no commit, deploy names the release from its bytes
+  (`build-3f9a1c2b7d4e`): the same build always gets the same name.
+- **Ship the bytes you tested.** `carlos releases pull <v> --app <a> --out
+  <dir>` writes a shipped release to a directory, and `carlos ship
+  --from-release <dir>` stores those exact bytes on another console or
+  app, checked against the manifest before anything is uploaded. A
+  release manifest over 1 MiB fails the ship check, and a static site
+  holds at most 100,000 files and directories.
 
 ## Releases that keep no data on the box
 

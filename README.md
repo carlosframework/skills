@@ -80,7 +80,8 @@ first, ask where to host, treat JavaScript as progressive enhancement,
 and catch up with platform v0.34 and rastrillo v0.31; refreshed
 December 2026 for media conversion and live streams, at platform v0.57,
 and for a page of platform limits to read before designing uploads, at
-v0.62. Contains no secrets, hostnames of
+v0.62, then for one decision table shared by both skills, uploads and
+availability pages, and corrections from a review against v0.62. Contains no secrets, hostnames of
 boxes, account ids, or private links; verified with baseline and
 retrieval tests on fresh agents before publishing. The values layer
 underneath is [the eleven factors](https://11factor.org).

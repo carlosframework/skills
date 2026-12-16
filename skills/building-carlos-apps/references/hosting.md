@@ -31,16 +31,20 @@ If they ask for a recommendation, recommend by what they told you:
 zero operations, Carloku; must be the operator of record, a self-hosted
 platform; something they already run, that; boxes they already own, a
 customer fleet or a plain server.
-Do not quote prices or promise a free tier: no public price list
-exists.
+Carloku publishes its plans and prices at
+[carloku.com/pricing](https://carloku.com/pricing/); the account's Billing
+page shows its plan, packs and seats. Point to those rather than quoting
+numbers from memory.
 
 ## What CARLOS Platform does for you
 
 Out of the box, through the `carlos` CLI and console:
 
-- **Deploys without downtime.** `carlos deploy` ships, promotes and
-  waits until the new build serves; on an awake instance the new build
-  starts beside the old one and takes over within seconds. Channels,
+- **Deploys beside the running build.** `carlos deploy` ships, promotes
+  and waits until the new build serves; on an awake instance the new build
+  starts beside the old one and takes over within seconds. On a high
+  availability app some requests can get a `503` with `Retry-After`
+  during a release ([availability](platform/availability.md)). Channels,
   pipelines, `carlos canary` (a branch's own host and channel) and
   `carlos rollback`.
 - **Instances, per customer if you want.** Create, move and delete
@@ -49,11 +53,16 @@ Out of the box, through the `carlos` CLI and console:
   hub; regions; fleets of boxes you own.
 - **Sleep and wake.** Idle instances hibernate and wake on the next
   request, adding no instance-hours while asleep. An open live page does
-  not keep one awake: the edge holds marked event streams while it
-  sleeps, which Rastrillo's live pages use from v0.33.0.
-- **Backups and restore.** Every database replicates continuously to
-  object storage; `carlos db` restores a copy to your machine without
-  touching the live one.
+  not keep one awake: the edge holds event streams opened with
+  `carlos_hold=1` while it sleeps (up to 1,000 per host) and resumes them
+  with `Last-Event-ID`, which Rastrillo's live pages use from v0.33.0.
+  Answer a signed-out stream with 401 or 403, not a redirect.
+- **Backups and restore.** Databases are copied to object storage as they
+  change, about once a second by default (an operator can make a route
+  batched or daily); `carlos db` restores a copy to your machine without
+  touching the live one, for instances that can sleep. High availability,
+  for accounts that have it, is chosen at `carlos apps create`
+  ([availability](platform/availability.md)).
 - **Uploads.** `carlos store` gives an app an S3-compatible bucket with
   presigned uploads, and virus scanning where the deployment runs it.
 - **Email.** `carlos email enable` sets up a verified sending domain and
@@ -80,7 +89,7 @@ one without the operator's approval.
 
 | Option | What they run | What they get | What it costs them |
 |---|---|---|---|
-| **Carloku** | Nothing | Everything in the list above, run for them | A hosted vendor; billed per app |
+| **Carloku** | Nothing | Everything in the list above, run for them | A hosted vendor; a yearly plan per account with app slots and packs (carloku.com/pricing) |
 | **Self-hosted CARLOS Platform** | The platform on their own cloud account | The same platform and CLI against their own console | Real operations: provisioning, platform upgrades, backups of the console's own databases, HA they build |
 | **Their boxes, Carloku's control plane** (a customer fleet) | Boxes they own, joined with `carlos fleets` | Apps placed on their hardware, managed by the same CLI | Box upkeep; a plan may gate own boxes |
 | **A platform they already use** (Fly, Render, Railway, a self-hosted Miren, and the like) | The app as one service with a volume | Their existing account or servers, TLS, domains, secrets, often scale to zero | One instance per volume; backups, email and schedules mostly theirs |

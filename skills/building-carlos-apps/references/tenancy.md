@@ -97,9 +97,10 @@ your own and record why.
   Costs: one origin is one browser security boundary, so use C only when
   every tenant runs the app's own code (a product whose tenants publish
   raw HTML their customers wrote needs B's per-tenant hostnames). The
-  hub's session-signing key is the product's crown jewel. **Today a path
-  target must live on the same box as the hostname**, so a path-routed
-  product is one box big.
+  hub's session-signing key is the product's crown jewel. A path target can
+  live on any box of the deployment: the receiving box makes one hop with
+  the Host and path unchanged, and pages reached across boxes skip the
+  response cache.
   How it fits together: the tenant serves everything under its base
   path and its direct hostname sends visitors to the product path; one
   origin means one session, which the hub signs and tenants only verify,
@@ -147,7 +148,7 @@ sessions; `Blind` stores only a hash of each address
 |---|---|
 | Instances API, `instance` service role, path routes, `assertion`, `vault`, `idear`, stores | Shipped. Use them. platform.md "Provisioning instances from your own app" |
 | Create-only, quota-bounded provisioning role | Not built (platform #185). Use the `instance` role and name the leak |
-| Path targets on another box | Not built (platform #186). Model C is one box big |
+| Path targets on another box | Shipped (v0.42.1): one hop, Host and path unchanged, no response cache across boxes |
 | rastrillo `objrec`, the stateless auth store (`auth.Config.Records`), signed-cookie sessions (`sessions.Signed`), `provision`/`provisiontest`, base-path serving (`basepath`) | Shipped. Use them: `docs/site/reference/objrec.md`, `provision.md`, `basepath.md`, and `docs/site/sessions.md` in the installed module |
 | `rastrillo new --model home\|hub` | Not built. Scaffold an ordinary app and add the pieces above |
 
@@ -223,8 +224,15 @@ sibling. Tito today trusts box-local sockets plus a header the instance
 sets, so a compromised instance could report as a sibling. The family has
 no ready-made per-instance sender credential on Carloku: platform tokens
 are app-wide (#155, not built), and even scoped platform tokens would
-not by themselves authenticate an instance to *your* receiver. Until a
-pattern exists, cross-check pushed facts against what you witnessed
+not by themselves authenticate an instance to *your* receiver. The
+documented pattern: when the hub creates an instance, it puts a token of
+that instance's own in the instance's config bundle and keeps the
+matching value itself, so the receiver checks the token, not a name.
+Whether a hub and an instance on the same box can call each other
+through the edge depends on the deployment (the guide says not yet; the
+release notes say on by default, except on group boxes, in claims mode
+and a few other cases): ask the operator before relying on it. Beyond
+that, cross-check pushed facts against what you witnessed
 where you can (a fee against the provider's webhook), keep pushed
 records to facts a lying instance gains little from, and name the gap as
 a leak.
@@ -290,14 +298,14 @@ the ones your tenancy actually earns.
 | **Wake in under 500 ms** | a request for a sleeping instance is held while it wakes | same | live |
 | **Replicated from the first byte** | every database streams to object storage; every wake is a restore | an instance with a database (central apps keep records in the store instead) | live |
 | **Export and erasure per tenant** | a tenant's data is its own database and its own objects, never rows mixed with others, so export is copying them and erasure is a bounded list | the unit matching who leaves together | export live (`carlos db pull`); erasure is a procedure you write: `instances delete` deliberately keeps the parked database, replica and store objects, so name each and how it goes |
-| **Residency per app or per instance** | an instance only wakes on a host in its region | per-unit instances, so each customer can be pinned | released, switched off on Carloku |
+| **Residency per app or per instance** | an instance only wakes on a host in its region | per-unit instances, so each customer can be pinned | `carlos apps create --region` (or the region nearest by timezone) and `instances create --region`; check which regions the deployment offers; an app manifest's `regions` allow-list names the home as `""` |
 | **Self-hostable, first class** | one binary, a bucket and DNS; same binary hosted, on a customer's boxes (`carlos fleets`), or on a self-run platform | nothing; licence class decides what customers may do | live |
 | **One codebase, every deployment** (vendors) | one instance per customer means on-prem is a fleet you administer, not a fork | per-customer instances | customer fleets live; Tito self-hosts in three regions |
 | **API- and agent-driveable** | a JSON API at `/api/v1` and an MCP server at `/api/v1/mcp` over the same operations the pages call; a person mints a token, and an agent's token acts for that person | rastrillo `api`, `mcp`, `apitoken` (`skill/api.md`, `skill/mcp.md`) | in rastrillo; a new app has the wiring |
 
 What a tenancy choice **costs** belongs in the same declaration:
 cross-unit queries are hard by design; a stateless centre makes writes
-dearer than a SQLite row; model C is one box big today; class A or B
+dearer than a SQLite row; model C shares one browser origin; class A or B
 makes recovery and search product surface; class C puts confidentiality
 on operator policy and authorization, not mathematics.
 
@@ -316,8 +324,7 @@ Short, to show the reasoning. Each still needs its own declaration.
   with path routes and one session. Trust is per content tier: public and
   private repos are server-readable (C), end-to-end encrypted repos are A.
   Rendered markdown is the app's own code, so C's one-origin rule holds;
-  raw user-hosted HTML (pages) needs its own hostnames. One box big until
-  cross-box path targets ship.
+  raw user-hosted HTML (pages) needs its own hostnames.
 - **A support desk sold to companies, whose agents read customer email;
   big customers want on-prem.** One instance per customer company. Class
   C, argued from support load, repaid with origin splits (credentials on

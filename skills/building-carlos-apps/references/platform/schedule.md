@@ -71,7 +71,25 @@ pending per host. Reach for one only when the work genuinely has a
 specific time; a daily schedule whose handler asks its own database
 "what falls today?" beats one timer per row.
 
+### Choose when each instance fires
+
+- **`--every` is spread.** Each instance fires at its own point in the
+  period, fixed by its host name (an hourly schedule on a hundred
+  instances wakes about one every 36 seconds). Use it for per-tenant work.
+- **`--aligned` or `--cron` fires every instance together**, on the
+  period's boundary or at the named UTC time.
+- **One job for the whole product** (a nightly report across tenants)
+  belongs on a single-instance hub app, not on every tenant.
+- **No request behind it at all** (a bot holding a connection): a
+  sidecar. A hibernating sidecar wakes only on its schedule or
+  `carlos sidecars wake`; it is stopped after `--idle` (default 5
+  minutes) with nothing to do and after `--max-run` (default 1 hour) per
+  run. `--no-hibernate` keeps it always on.
+- **A one-off job** is `carlos run` ([runtime](runtime.md)), which has no
+  control socket.
+
 ### Things that bite
+
 
 - **Do the work inside the request.** The instance is held awake for
   exactly as long as the request is open (30-minute ceiling) and the idle

@@ -45,7 +45,18 @@ carlos domains buy shop.example --app shop
 
 `check` reports whether the name is available and the deployment's price
 for a year; `buy` goes through a checkout and waits until the name serves
-the app. Elsewhere, buy the name at a registrar and `attach` it.
+the app. Only account owners buy, point or transfer. `buy --not-yet` buys
+without pointing it anywhere, and `carlos domains point` sets it up for an
+app later. `carlos domains transfer <name> --auth-code -` moves a domain
+from another registrar, keeping its nameservers; it can take up to five
+days. Renewal isn't automatic in this release: agree with the operator
+how a bought domain is renewed. Elsewhere, buy the name at a registrar
+and `attach` it.
+
+Moving a hostname whose zone you don't control means a few minutes of
+certificate errors after DNS points here. If you hold a valid certificate
+and key for it, a platform operator can import them first so every edge
+serves it before DNS moves.
 
 ## Cookies on platform hostnames
 

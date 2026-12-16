@@ -21,7 +21,18 @@ Files named with repeatable `--file` are uploaded into `CARLOS_RUN_DIR`; the
 combined limit is 64 MB. The default timeout is 30 minutes and `--timeout` may
 raise it to six hours. One run is open per instance. A sleeping instance wakes;
 the serving process remains live beside a run. Arguments are audited, so never
-put a secret in them.
+put a secret in them. A run gets the instance's environment without
+`CARLOS_CONTROL_SOCKET` or `CARLOS_PURGE`, so it can't schedule, purge
+caches or send through mail submission; it gets `CARLOS_DB`,
+`CARLOS_RUN_ID` and `CARLOS_RUN_DIR` instead, and SIGTERM then SIGKILL 20
+seconds later on a cancel or timeout.
+
+Terminal sessions (`carlos run -it`, `carlos console`) need
+`carlos apps set <app> --interactive on` from an owner, and each one a
+passkey approval in the console (and a second owner's, where set).
+`carlos apps interactive <app>` shows the app's settings; an app's
+`--interactive-limit` can end sessions before the 6-hour maximum. Plain
+runs need no approval.
 
 For server automation, mint the dedicated role:
 
@@ -50,7 +61,8 @@ Keys work only after the console operator enables keyed runs. Until then the
 console answers `keys_not_ready`; do not silently retry without a key. A key is
 honoured for 24 hours or until that caller has made 32 newer keyed admissions
 on the instance. The same key must carry byte-identical command, timeout, and
-files.
+files. Deleting an instance deletes its keys: a retry after the host was
+deleted and created again starts a fresh run.
 
 A 4xx on a retry means that retry admitted nothing. It does not prove an earlier
 attempt failed to start. Query the run by key before deciding to submit new work;
@@ -72,6 +84,18 @@ bearer credential. A retained admission returns `{"run_id":"..."}`; a 404
 means no retained mapping, not proof an expired run never happened. With a
 known run id, `carlos run --app <app> --instance <host> --follow <id>` resumes
 output. Never put the bearer credential in a URL or command argument.
+
+## Config from scripts
+
+- **Agents that show output only at the end:** `carlos auth login
+  --no-wait` prints the link and code and exits; once the person approves,
+  `carlos auth login --wait` finishes. A code lasts ten minutes.
+- **One config change carries at most 1 MiB**, all its keys together. A
+  single secret read from stdin (`carlos secrets set KEY -`) is a separate,
+  smaller limit: 64 KiB, trailing newline included.
+- **Write only if nobody else did:** `carlos env set` and `carlos secrets
+  set` take `--if-version <v>`, read from the bundle's version; on exit 4
+  the bundle changed, so read it again and redo the change.
 
 ## Read database copies across regions
 

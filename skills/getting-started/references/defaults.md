@@ -37,9 +37,13 @@ The pieces, named once:
   the code lives by default. Its CLI is `amadan`, and its house rules for
   agents are a skill of their own (Step 2, "Put the code on amadan").
 - **The `carlos` CLI** is the whole operational surface on a CARLOS
-  console. Every command works for a member with zero infrastructure
-  access; if a step there seems to need SSH, AWS, or a box, you have
-  left the path — stop and re-read. On a plain server the operator owns
+  console. It needs no infrastructure access; if a step there seems to
+  need SSH, AWS, or a box, you have left the path: stop and re-read.
+  Some changes are for account owners only: deleting or placing apps,
+  changing pipelines, attaching or detaching domains, changing a
+  temporary app's expiry, turning off an instance's password, writing a
+  path map and buying domains. Removing a member, or making an owner a
+  member, ends the credentials that person created. On a plain server the operator owns
   the box, and hosting.md in building-carlos-apps lists what that takes.
 
 
