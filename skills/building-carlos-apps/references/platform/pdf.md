@@ -45,15 +45,23 @@ synchronous.
 
 ## Limits
 
-Fair-use limits apply on every deployment: a few requests at once per
-account, a per-minute rate, a 32 MiB request body, a 64 MiB response and a
-60-second wait for the engine. A refusal carries `Retry-After`; wait that
-long. Where the deployment runs plans, the account also has a monthly PDF
+Fair-use limits apply on every deployment: 4 requests at once per app, 8
+per account, 60 a minute per account with bursts of 20, a 32 MiB request
+body, a 64 MiB response (anything longer is cut off: never serve a
+partial file) and 60 seconds for the engine's response headers. A rate or
+concurrency refusal carries `Retry-After`; wait that long. A `400` (the
+engine couldn't use the form) or `409` (the page failed while rendering)
+won't pass on retry: fix the request.
+
+`GET <console>/api/cli/apps/{account}/{app}/pdf/health` with the same
+credential checks the door for free, without counting toward the
+allowance or rate. It answers `200` even when the engine is down, so read
+`engine`: `ok`, `not_answering` or `not_configured`. Where the deployment runs plans, the account also has a monthly PDF
 allowance its apps share (concepts.md, "Plans and limits"). Read the
 numbers from the deployment's own docs rather than promising them.
 
 To mail the PDF, attach it in the app's own mail code and send through the
 SMTP credentials `carlos email enable` delivers ([email](email.md)).
 
-Source: platform `docs/site/pdfs.md` and `docs/site/plans.md` at v0.34.1;
+Source: platform `docs/site/pdfs.md` and `docs/site/plans.md` at v0.34.1, limits and the health door rechecked at v0.62.0;
 Rastrillo `docs/site/reference/pdf.md`.

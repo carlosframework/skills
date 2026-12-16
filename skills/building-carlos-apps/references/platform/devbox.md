@@ -21,6 +21,15 @@ upstream receives `Carlos-Visitor-Login`, `-Name` and `-Node` headers the
 devbox sets itself and strips from visitors, so a tool behind the link can
 trust them.
 
+This is not `carlos share`, which gives a local server a **public**
+link for up to 8 hours: the platform ends TLS and can read the traffic, a
+share counts as a running app (3 at once per account) and draws on the
+daily app-creation allowance. Use a devbox link for private review. To
+publish chosen apps of a one-box home deployment to the internet while
+the app and its data stay home, its operator can use a
+[linked deployment](https://carlosframework.com/docs/linked-deployments)
+(`carlos link create`, `carlos link publish`).
+
 Run the development server on `127.0.0.1:5173`, never a public or LAN bind.
 The returned HTTPS link is tailnet-only and owned by the account that created
 it. Share that exact returned link. Do not guess the devbox domain, use a

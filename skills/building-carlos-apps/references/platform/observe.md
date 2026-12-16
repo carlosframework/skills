@@ -41,6 +41,12 @@ a sketch, so a multi-day total is daily visitors summed rather than a
 deduplicated unique count. Where the deployment publishes a GeoIP database, page views are counted
 by country too.
 
+`carlos usage --app <a> [--month 2027-01]` gives bytes sent and requests
+served by each instance for one UTC month, for per-tenant reporting or
+billing. The figures can lag, never overcount, and start the month after
+the console turns per-instance counting on. A server gets read-only
+access with `carlos services create --role usage --app <a> <name>`.
+
 Neither replaces `carlos logs`, still the merged app + platform + edge
 timeline (`-f`, `--grep`, `--since`, `--stream app`, `--host`) with no
 box access.
@@ -51,8 +57,18 @@ box access.
 The edge checks every request an app serves against a built-in catalogue.
 Its hard tier (33 rules: path traversal, `.env`, `.git`, keys and other
 secrets files) **blocks by default**, answering a 404 page with a
-reference code; the probe tier (well-known attack paths the app would not
-serve) only records. An app never needs its own rule for these.
+reference code. The probe tier (well-known attack paths the app would not
+serve) records, and a client that trips the probe-burst limit is refused
+`429` with `Retry-After` and a reference code during its cool-down, on
+paths the app isn't known to serve. Ordinary pages, a static site's own
+files and fleet apps aren't affected. Record-only turns blocking off. An
+app never needs its own rule for these.
+
+`carlos reserved set --app <a> --path /internal --header 'X-Internal-*'`
+makes the edge answer 404 for private paths and strip reserved headers
+from every request, the app's own processes included. `--cdn-ip on`
+passes a CDN's client-IP headers through: only when every request comes
+through that CDN, since anyone can send them.
 
 If protection is stopping something real, switch the app to record-only
 while you fix it, then back:

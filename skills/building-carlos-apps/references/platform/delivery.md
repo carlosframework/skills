@@ -79,6 +79,25 @@ the app; retry it if it reports unfinished instances. `set-assets off` is a
 per-instance debugging override, while `on` returns that instance to its
 release declaration.
 
+Image resizing (`--image-sizes`, `carlos images`) is in the CLI as
+groundwork, but no v0.62 server resizes images. Resize in the app or at
+upload.
+
+## Cached pages for visitors who aren't signed in
+
+An app can have the edge keep a page and serve it without waking the app.
+Send `Carlos-Page-Cache: on` with a `Cache-Control` such as
+`public, s-maxage=31536000, max-age=0`. Copies are kept only for visitors
+with no cookies and no `Authorization` (name a harmless cookie with
+`ignore-cookies="consent"`), and only when the answer is 200, sets no
+cookie, varies on nothing but `Accept-Encoding`, is at most 8 MiB
+uncompressed and is outside the asset folders. That rules out pages that
+vary by visitor country. Once one page is marked, the app's other
+responses leave the five-minute response cache, so mark every page you
+want cached. End `s-maxage` when timed content changes, and clear copies
+with the `Carlos-Purge` header or the control socket; each copy of an
+instance purges its own cache.
+
 ## Static redirects
 
 Put `_redirects` at the root of the deployed directory. Each non-comment line
@@ -107,13 +126,29 @@ Put `_headers` at the site root. A source path is followed by indented
 the lower block wins, so put broad rules before narrow ones.
 
 Headers apply to normal file responses, including 304 and range responses,
-but not redirects, not-found responses or errors. Supported headers are
-`Cache-Control`, `Access-Control-Allow-Origin` (only `*`),
-`Access-Control-Expose-Headers`, `Cross-Origin-Resource-Policy`, and
-`Timing-Allow-Origin` (only `*`). A `Cache-Control` rule replaces the static
+but not redirects or errors. A not-found page set in `_redirects` gets only
+`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy` and
+`X-DNS-Prefetch-Control`. Supported headers are `Cache-Control`,
+`Access-Control-Allow-Origin` (only `*`), `Access-Control-Expose-Headers`,
+`Cross-Origin-Resource-Policy` (`same-origin`, `same-site` or
+`cross-origin`), `Timing-Allow-Origin` (only `*`),
+`Content-Security-Policy`, `X-Content-Type-Options` (`nosniff`),
+`Referrer-Policy` and `X-DNS-Prefetch-Control` (`on` or `off`). A `Cache-Control` rule replaces the static
 file default of `no-cache`. The limit is 100 path blocks. Neither `_headers`
 nor `_redirects` is itself served.
 
+## Markdown pages and visitor country on a static site
+
+Put `shop/index.md` beside `shop/index.html` (or `page.md` beside
+`page.html`) to offer Markdown at the same address; ship both. The edge
+serves Markdown when `Accept` ranks `text/markdown` strictly above
+`text/html`, HTML otherwise. A static
+page can ask the edge for the visitor's country with `GET /.carlos/geo`,
+which answers `{"country":"IE","source":"DBIP-City-Lite"}`, or `null`s
+when unknown: fall back to another guess, and credit the `source`.
+
 Sources: `docs/site/cli.md` (`carlos apps`, `carlos ship`, `carlos deploy`,
 static redirects and headers, `carlos instances set-assets`, `carlos assets`);
-`domains_cli.go`; pinned platform source `a2e23ba0` (2026-10-31).
+`domains_cli.go`; pinned platform source `a2e23ba0` (2026-10-31). Page cache, static header list, Markdown
+pages, `/.carlos/geo` and image resizing rechecked against `docs/site/cli.md`
+and the release notes at v0.62.0.

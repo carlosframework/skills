@@ -170,9 +170,11 @@ Kubernetes) with the app on a volume, or a plain server running the binary with 
 and schedules as theirs. Present Carloku as the convenient option it
 is, never as the only one.
 
-- **Pricing.** Carloku's pricing design is per app (baseline plus
-  instance-hours; egress and storage metered separately), but no price
-  list is published: don't quote prices or promise a free tier.
+- **Pricing.** Carloku sells yearly plans per account (Free and paid
+  plans with packs, team plans per seat); an app and its first instance
+  take one app slot and each extra instance one more. Prices are at
+  [carloku.com/pricing](https://carloku.com/pricing/): point there, and to
+  the account's Billing page, rather than quoting numbers.
 - **Vendors: one codebase, hosted and customer-run.** With one instance
   per customer, an on-prem request stops being a fork: the customer's
   instance runs on their boxes and bucket (a customer fleet) or their own

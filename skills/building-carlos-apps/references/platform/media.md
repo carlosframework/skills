@@ -1,7 +1,8 @@
 # 🤖 Media conversion and live streams
 
 Read only when an app takes video or audio from people and has to play it
-back in a browser, or runs a live stream.
+back in a browser, or runs a live stream. For any upload, read
+[uploads](uploads.md) first.
 
 ## When to use it
 
@@ -51,30 +52,14 @@ carlos secrets set --app shop CARLOS_SERVICE_TOKEN=<secret>
 
   An existing Service credential for PDFs or scanning works too.
 
-## Uploads from the browser
+## Uploads
 
-Large files go straight from the browser to the store, never through the
-app's instance:
-
-```sh
-carlos store uploads enable --app shop --origin https://shop.example.com
-carlos store uploads status --app shop
-```
-
-Up to 8 origins, each `https://` with a plain host, or
-`http://localhost:<port>` while developing. With no `--origin` it uses
-the app's platform hostnames as they are now; run it again when they
-change. It also removes unfinished multipart uploads after a day. Native
-apps don't need it.
-
-The app's server presigns with its S3 library and the store variables in
-its environment (`CARLOS_STORE_BUCKET`, `CARLOS_STORE_REGION`,
-`CARLOS_STORE_ACCESS_KEY`, `CARLOS_STORE_SECRET_KEY`). One presigned `PUT`
-carries up to 5 GB. For anything over a few hundred megabytes from a
-phone, use multipart: the server starts the upload and presigns one URL
-per part (each at least 5 MiB but the last), the browser `PUT`s the parts
-and reads each `ETag`, and the server completes the upload. Only then
-does the server ask for the conversion.
+Read [uploads](uploads.md) before building the upload: the app sets and
+enforces its own maximum size, browser uploads need
+`carlos store uploads enable`, and scanning doesn't hold up conversion.
+Refuse files the app can never convert (below) before they are uploaded.
+Only once the upload is complete and its size checked does the server
+ask for the conversion.
 
 ## Converting
 
@@ -101,15 +86,21 @@ sources. A new job answers `202`; poll the `GET` every few seconds until
 `state` is `done` or `failed`. The same key, preset and class again
 returns the same job (`200`), so retries are safe. A failed job stays
 failed: upload the file under a new key to try again. On
-`needs_long_class`, send the same request with `"class": "long"`. On a
-`429` or `503`, wait for `Retry-After`.
+`needs_long_class`, send the same request with `"class": "long"`.
+
+Retry only what says to. A busy account or queue answers `429`
+(`too_many_jobs`, `rate_limited`) or `503 queue_full` with
+`Retry-After`; wait that long. A `503` for configuration
+(`not_configured`, `claims_console` on a host-claim console,
+`engine_misconfigured`) won't clear by retrying: tell the operator.
 
 ## Limits
 
 Defaults for the whole deployment, the same on every plan; its operator
 can change them, and the deployment's own docs are the source. With no
-`class` in the request, the source's size picks it. A source longer than
-its limit fails `source_too_long`.
+`class` in the request, the source's size picks it. A short job longer
+than the short limit fails `needs_long_class`; send it again as long. A
+long job past the long limit fails `source_too_long`.
 
 | | Short class (picked for video up to 1 GiB, audio up to 256 MiB) | Long class |
 |---|---|---|
@@ -118,16 +109,34 @@ its limit fails `source_too_long`.
 | Audio | 2 hours | 8 hours |
 
 Sources up to 40 GiB for video and 10 GiB for audio, pictures up to
-3840x2160 at 60 frames a second. Each output is at most 5 GB. Fair use per
-account: 20 jobs waiting or running, 30 requests a minute, 2 short and 1
-long job running at once.
+3840x2160 at 60 frames a second. Each output is at most 5 GB. A short job
+is stopped after 15 minutes (audio 10), a long one after 50. Fair use per
+account: 20 jobs waiting or running, 30 requests a minute with bursts of
+10, 2 short and 1 long job running at once.
+
+### Refuse what can't convert, before the upload
+
+- Size: over 40 GiB (video) or 10 GiB (audio) is refused, and so is an
+  empty object.
+- Length: where the browser can read the duration (a `<video>` element's
+  metadata), refuse past the long-class limit for that kind of file.
+- Container: MP4, MOV, 3GP, WebM or MKV; for audio also MP3, WAV, FLAC or
+  Ogg. Codecs are checked when the engine reads the file: video H.264,
+  HEVC, VP8, VP9 or AV1; audio AAC, Opus, Vorbis, MP3, FLAC or PCM. Tell
+  the person when a job fails on one.
+- Key: at most 512 bytes, no control characters, no `.` or `..` segment,
+  and not under `derived/`.
 
 ## The media allowance
 
 Where the deployment runs plans, each account has a monthly allowance of
 media minutes, shared by its apps (`media_minutes_month`). A minute of
 video up to 1080p counts 1, above 1080p 2, and a minute of audio 0.1. A
-finished job is charged for its source's length. Owners are warned at 80%.
+finished job is charged for its source's length. While a job runs, the
+most it could cost is held against the allowance (a long video job at 2
+a minute). A failed job is charged the engine time it used, and a job
+whose task record the engine lost is charged the full time it was
+allowed; a job that never starts costs nothing. Owners are warned at 80%.
 At twice the allowance, new conversions are refused `402 plan_limit` until
 the 1st of the UTC month, a media pack or a bigger plan; a job can also
 fail `allowance_exceeded` when what is left won't cover the file.
@@ -135,7 +144,8 @@ fail `allowance_exceeded` when what is left won't cover the file.
 On Carloku (catalog `2026-12-10-v1`): Free 10 media minutes a month,
 Personal 150, Teams 300, Business 3,000, and a media pack adds 1,000 a
 month on any paid plan. Read the account's Billing page for its current
-figure rather than promising one.
+figure rather than promising one. A deployment without plans can still
+set one allowance for every account.
 
 ## Playback
 
@@ -177,10 +187,23 @@ which was proven end to end on a CARLOS deployment. In short:
   store's region set, no tags, one folder per recording, never under
   `derived/`.
 - A public webhook route on the app's own hostname (not behind
-  `carlos gate`) receives `egress_ended`; the handler must be safe to run
-  twice. It sends the recording's key to media conversion, with
-  `"class": "long"` for anything over 10 minutes, and plays the result as
-  above.
+  `carlos gate`) receives `egress_ended`. It verifies the event's signed
+  `Authorization` with the LiveKit SDK and refuses one that doesn't
+  verify, and it must be safe to run twice. Check `backup_storage_used`
+  first: when it is set the upload to the store failed and the recording
+  is at LiveKit, whatever the status says. Convert only on
+  `EGRESS_COMPLETE` or `EGRESS_LIMIT_REACHED`; `EGRESS_FAILED` has no
+  file to convert. Check each file's duration against the conversion
+  limits first (long class at most 3 hours up to 1080p, 75 minutes HDR,
+  30 minutes above 1080p): longer files can't be converted. Then send the
+  key, with `"class": "long"` for anything over 10 minutes, and play the
+  result as above.
+- LiveKit Cloud stops a room recording at 3 hours and a track recording
+  at 12 (`EGRESS_LIMIT_REACHED`; the file up to then is in the store).
+  A 12-hour track recording is longer than any conversion class takes, so
+  keep recordings meant for playback within the conversion limits. Don't
+  run `carlos store rotate --finish` while a recording runs: its upload
+  fails.
 
 **Write-only store credentials are coming, not usable yet.**
 `carlos store credential --write` is merged but switched off on every
@@ -194,3 +217,4 @@ Source: platform `docs/site/media-conversion.md`,
 `docs/site/live-streams-bring-your-own-livekit.md`, `docs/site/plans.md`
 and `docs/site/cli.md` (`carlos media`, `carlos store uploads`,
 `carlos store credential`) at v0.57.0; Carloku catalog `2026-12-10-v1`.
+Limits, retries, charges and live recording rechecked at v0.62.0.

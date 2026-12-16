@@ -82,7 +82,13 @@ and `/tmp`. `HOME` is `/tmp` unless the image or the app sets it. The former sur
 each start and counts against memory. Private-network egress requires an
 operator allow; a rootfs image cannot grant it to itself.
 All processes in one instance share its memory and CPU tier. A process exceeding
-the shared memory ceiling is stopped and restarted.
+the shared memory ceiling is stopped and restarted. On an owned fleet, a
+system operator can give one declared worker a memory limit of its own
+(`carlos apps set <app> --process <worker> --size 12g`), so it can't take
+memory from web. Every instance must first be tied to a box
+(`carlos instances label`), a sized app's instances can't be created from
+a seed or an import, and the first process size permanently sets a
+v0.56.0 console floor for the deployment.
 
 Rootfs memory is non-writable-and-executable by default. Add `--jit` for Node,
 Bun, Deno, JVM JITs, Ruby YJIT, or PHP's JIT. The switch affects every process

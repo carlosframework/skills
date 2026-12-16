@@ -12,7 +12,7 @@
 | Undo a release | `carlos rollback --app myapp edge` |
 | List releases | `carlos releases --app myapp` |
 | Custom domain | `carlos domains attach --app myapp www.example.com` — it tells you the DNS records to create; certs are automatic once DNS points at the platform |
-| Review a branch | `carlos canary --app myapp ./myapp-linux-arm64` — a branch-only channel and URL that cannot disturb production. If the app carries config, pass `--environment`, or the canary host serves GETs and fails every form |
+| Review a branch | `carlos canary --app myapp ./myapp-linux-arm64` — a branch-only channel and URL that can't change what production serves. If the app carries config, pass `--environment`, or the canary host serves GETs and fails every form; unless that environment has its own store, the canary writes to production's |
 | Who is visiting | `carlos analytics --app myapp --range 7d` — counted at the edge: no JavaScript, no cookie, no stored IP, so don't add an analytics script. On by default for new accounts; `--set-count edge` turns it on for an app that has it off |
 | What is breaking | `carlos errors --app myapp --since 24h` — your `error` log lines, grouped, no wiring at all. The 502/503/504s the edge saw are `carlos availability --app myapp` |
 | Keep it private | `carlos gate set --app myapp` — one shared password in front of the hostname, for a prototype nobody should read yet |

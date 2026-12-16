@@ -40,9 +40,12 @@ one message, rather than discovering them one at a time:
    its pinned tools with `go run` (amadan.net/docs/ci).
 6. **DNS**, only for a custom domain: the record `carlos domains attach`
    prints.
-7. **Approve anything billable.** There is no public Carloku price list
-   yet (2026-10-18), so check with the person before object storage,
-   email sending, or a schedule that keeps an instance awake.
+7. **Approve anything billable.** Carloku publishes its plans and prices
+   at [carloku.com/pricing](https://carloku.com/pricing/), and the
+   account's Billing page shows its plan, packs and seats. An app and its
+   first instance take one app slot; each extra instance takes one more.
+   Don't quote numbers from memory; check with the person before object
+   storage, email sending, or a schedule that keeps an instance awake.
 
 If the first interview did not settle them, ask in the same message the
 questions that change the build:
@@ -94,6 +97,13 @@ through Keymail. Then connect the terminal:
 carlos auth login --console https://console.carloku.com
 ```
 
+If your tool shows a command's output only when it ends, run
+`carlos auth login --console https://console.carloku.com --no-wait`
+instead: it prints the link and code and exits. Show them to the person,
+and once they approve, run `carlos auth login --wait`. A code lasts ten
+minutes.
+
+
 Flags are written `--flag` (`-a`, `-c`, `-e`, `-v` are the short forms);
 the single-dash spellings still parse. The CLI prints a short code;
 approve it in the signed-in browser. Skip
@@ -105,9 +115,26 @@ app's hostname; it is not a secret).
 
 ## Step 1 — claim the app
 
+**First ask whether the app must stay up if a server dies.** High
+availability is chosen here and can't be added to an existing app. If
+the account has it (on Carloku, in the US today):
+
+```sh
+carlos apps create --app myapp --region us --ha
+```
+
+It keeps a standby server in the same region; failover can take up to
+15 minutes, and a whole region failing isn't covered
+([availability](../../building-carlos-apps/references/platform/availability.md)).
+Otherwise:
+
 ```sh
 carlos apps create --app myapp
 ```
+
+Without `--region` the console picks the region nearest you from your
+timezone and says which. If it asks you to try again in a minute (it
+does just after a restart), wait and retry.
 
 App names are unique per account, not globally. With exactly one app in
 the account, later commands infer `--app`; passing it explicitly is never

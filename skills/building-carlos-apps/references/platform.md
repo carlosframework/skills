@@ -1,8 +1,28 @@
 # 🤖 Platform topic index
 
 Read this index, then **only the topic needed for the current task**. Do not
-read the command map or every reference as onboarding. For a local first
-build, return to the framework; no platform topic is required yet.
+read the command map or every reference as onboarding. A local first build
+needs no platform topic, except the design decisions below: settle those
+with the operator before building the feature, even locally.
+
+## Decide before designing
+
+When the app will do one of these, agree the first column's decisions with
+the operator before building, then open only that row's page.
+
+| Workload | Platform service | Who can use it | First choice you can't undo | Limits to design for | The app still must |
+|---|---|---|---|---|---|
+| Take files from people | `carlos store`, `store uploads` | A plan with storage, or an approved account | Store versioning on rules out browser uploads and conversion | No per-object cap; 5 GB per presigned `PUT` | Agree, state and enforce a maximum size, before and after upload ([uploads](platform/uploads.md)) |
+| Play video or audio | Media conversion | Deployments with it on (Carloku has it), in the store's region | None | Video up to 40 GiB; 3 hours only in the long class at or below 1080p (HDR 75 minutes, above 1080p 30); monthly media minutes | Refuse what can't convert; delete outputs with the source ([media](platform/media.md)) |
+| Send email | `carlos email enable` | Any app | A custom domain's MAIL FROM region, fixed in the customer's zone (the env prefix can change, but `undeclare` stops sending until re-enabled) | Hourly and daily caps shared by the account | Keep within the caps; handle bounces ([email](platform/email.md)) |
+| Make PDFs | The PDF service | Deployments with an engine | None | 32 MiB in, 64 MiB out, 60 seconds | Queue and wait for `Retry-After` ([PDFs](platform/pdf.md)) |
+| Work on a clock or with no request | `carlos schedule`, `carlos sidecars` | Any app; a console can pause sidecars for an account (`403 sidecars-paused`) | None (spread or `--aligned` can be switched back) | 1 minute to 720 hours; a sidecar runs at most an hour by default | Make handlers safe to run twice ([schedules](platform/schedule.md)) |
+| Stay up when a server dies | High availability, regional domains, replicas, stateless copies | Accounts and regions with HA; owned fleets for copies | `--ha` at `carlos apps create` | Failover up to 15 minutes | Retry `503` with `Retry-After` ([availability](platform/availability.md)) |
+| One instance per customer | The instances API, path maps | Any app; path maps are owner-only | What one instance is | One page origin per hostname | Keep its own tenant records ([instances](platform/instances.md)) |
+| Move bulk data in or out | `carlos run --file`, `carlos db`, `--seed-file`, `instances import` | Account members; a host-claim console refuses every run | None | 64 MB per run, 2 GB per regional copy, 4 GiB per seed | Send large imports through the store ([runtime](platform/runtime.md)) |
+| Call a language model | The [inference gateway](https://carlosframework.com/docs/inference) (OpenAI chat completions; `carlos inference enable` delivers `CARLOS_INFERENCE` for any OpenAI SDK) | Where your operator has enabled it: it ships switched off | None | 4 MiB per request; first byte within 60 seconds, gaps up to 120, streams up to 20 minutes | Set SDK retries deliberately (every retry is a new charge); give untrusted code a task token, never the app key |
+
+The design checklist of platform limits: [limits](platform/limits.md).
 
 Use the console API and `carlos` CLI, with no infrastructure access. Before
 an operation, run `carlos auth whoami` and inspect project `.carlos/config`.
@@ -10,13 +30,17 @@ For exact flags, use `carlos <verb> --help`. An installed CLI may be newer
 than its console; a feature in source does not prove it is enabled there.
 
 Capability coverage checked against platform source `a2e23ba0` on 2026-10-31,
-with later additions checked against v0.34.1 (2026-11-04) and v0.57.0
-(2026-12-10, media conversion and live streams).
+with later additions checked against v0.34.1 (2026-11-04), v0.57.0
+(2026-12-10, media conversion and live streams) and v0.62.0 (2026-12-16,
+the limits page; round 2: uploads, availability).
 Existing release dates describe historical rollouts, not a guarantee about
 a particular deployment. Check the console response and the app's own channels.
 
 | Current task | Open |
 |---|---|
+| Design a feature that moves files, media, email, PDFs or bulk data; find a hard limit | [Limits](platform/limits.md); agree the app's own limits with the user first |
+| Take uploads of any kind, from a browser or an app | [Uploads](platform/uploads.md) |
+| Keep an app up through a server failure, restore data, or choose high availability | [Availability and recovery](platform/availability.md) |
 | Authenticate, select a destination or describe a mutation | [Access](platform/access.md) |
 | Understand accounts, channels, environments or service credentials | [Concepts](platform/concepts.md) |
 | Find the command when its name is unknown | [Command map](platform/commands.md); search it for the capability |
