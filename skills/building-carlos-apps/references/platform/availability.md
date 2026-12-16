@@ -49,7 +49,10 @@ instance and must be safe to repeat; every copy runs every worker;
 switches, a response still streaming from the old build is cut and its
 WebSockets disconnect, so clients must reconnect. A deploy that stops
 partway leaves copies on different builds until you retry, deploy a fix
-or roll back. Deploy apps one at a time.
+or roll back. Deploy apps one at a time. An app that writes its own
+`instance.key` or `report.token` file must take the value from its config
+or environment, or run one copy: the platform can't stop each copy
+writing a different one.
 
 Before choosing high availability for an app you'll move onto the
 platform: an active high availability region refuses non-hibernating
@@ -71,9 +74,11 @@ binary socket creates and imports (`400`; a hibernating import gets
   temporary app). It brings back releases and channels but no routes, not
   even the platform address: add them again. A temporary app's routes
   come back on their own.
-- **An app moving onto the platform:** `carlos instances import ...
-  --verify /up` commits only when the verify path answers 2xx, and can be
-  aborted until committed.
+- **An app moving onto the platform:** stop the old process and take a
+  consistent snapshot of its database (`VACUUM INTO` works) before
+  `carlos instances import ... --verify /up`. Until it commits, the host
+  answers only requests carrying the verify token; it commits only when
+  the verify path answers 2xx, and can be aborted until then.
 - **Deleted or overwritten objects:** only with store versioning on
   ([storage](storage.md#versioning)): where the operator enabled it, on
   AWS S3 only, permanent, and ruling out browser uploads and media

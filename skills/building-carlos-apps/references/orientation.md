@@ -55,8 +55,8 @@ Read this skill alongside three facts:
   customer's instance itself, **path routes** so one hostname can serve
   each customer from their own instance, a **STUN/TURN relay**
   (`carlos relay`), and **object storage** (`carlos store create`, straight
-  away where the plan includes storage; otherwise apply once per
-  account). Reach for a platform verb before
+  away where the plan includes storage, except for sponsored accounts;
+  otherwise apply once per account). Reach for a platform verb before
   building any of them into an app.
   **[references/platform.md](platform.md)** is the member-side
   reference — concepts, the full verb table, and the deploy truths.

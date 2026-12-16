@@ -12,8 +12,12 @@ approvals outside CARLOS to make a member command work.
 
 Where the account's plan includes storage, `carlos store create` sets it up
 straight away, with no application (sponsored accounts still need
-approval). A plan can also require scanning: its stores scan every object
-and block infected ones from the moment the store is made, and it can't
+approval). A plan can also require scanning: its stores scan objects and
+block infected ones from the moment the store is made, but objects over
+the scanner's size limit (25 MiB by default) are skipped and archives
+past the engine's limits count as not scanned, so where coverage matters
+use a file only on a matching `clean` verdict
+([uploads](uploads.md#scanning-is-separate)). Such a plan can't
 have per-environment, per-instance or client-encrypted stores. Read the
 account's plan before designing around either.
 

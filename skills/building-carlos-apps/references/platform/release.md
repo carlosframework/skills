@@ -152,6 +152,12 @@ were serving, and `carlos deploy` names the failure and exits non-zero;
 `carlos promote --retry <version> <channel>` (every box) or
 `carlos instances retry <host>` (one instance).
 
+With `--swap hold` the old build has already stopped, so a release
+command that fails or runs past its time limit leaves that instance down
+until a release passes; the next deploy tries again. `carlos rollback`
+brings the previous build back but not the previous schema: it runs
+against the schema the newer release left.
+
 
 ## Deploy truths (each paid for at least once)
 
@@ -175,10 +181,13 @@ were serving, and `carlos deploy` names the failure and exits non-zero;
   host knowing the edge stamps it before the process has cycled; stale
   DNS and stale local binaries have both produced false "verified"
   reports.
-- **Review on a canary, not on localhost.** `carlos canary` cannot
-  disturb production: its channel sits outside every pipeline and its
-  hostname is the branch's own. Bring a config bundle with it if the app
-  has one.
+- **Review on a canary, not on localhost.** A canary's channel sits
+  outside every pipeline and its hostname is the branch's own, so it
+  can't change what production serves. Its data is another matter: a
+  named environment layers on the default bundle, so unless that
+  environment has its own store (`carlos store create --environment`),
+  the canary reads and writes production's store. Check before testing
+  writes.
 - **When CI ships for you, verify by ancestry, not equality** — a PR
   merging behind yours cancels your run and ships a commit *containing*
   yours.

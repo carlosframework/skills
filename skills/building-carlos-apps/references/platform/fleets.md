@@ -71,7 +71,8 @@ was sealed to won't start that instance; the docs' remedy is to put the
 old key back, and they describe no re-seal. Ask the deployment's operator
 before going further.
 
-Replacing a fleet key is refused while fleet apps still hold sealed values.
+Replacing a fleet key is refused while the fleet has any instances,
+including ones in the Trash, and while fleet apps still hold sealed values.
 For a planned replacement the operator has agreed:
 
 1. unset each affected secret;

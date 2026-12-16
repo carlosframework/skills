@@ -129,10 +129,13 @@ Then:
   restarts the app's instances. A rootfs release can't declare it yet.
 - **One sender per instance.** With submission on, `carlos email instance
   create --app <a> --host <h>` gives an instance its own sender, cap and
-  pause; `carlos email addresses add` lets it send as one exact address;
+  pause; `carlos email addresses add` lets it send as one exact address, on a
+  sending domain that is the app's alone;
   `carlos email per-instance on` makes every instance send only as its
   own; it needs the app's old SMTP credential retired first, about a week
-  after submission went on. Remove an instance's sender before deleting the instance.
+  after submission went on. After that an instance with no sender can't
+  send, and `off` is refused while any instance sender exists. Remove an
+  instance's sender before deleting the instance.
 
 Source: platform `docs/site/cli.md` (`carlos email`, "Links and mail on a
 custom domain") and release notes v0.58.0, at v0.62.0.
