@@ -97,6 +97,13 @@ through Keymail. Then connect the terminal:
 carlos auth login --console https://console.carloku.com
 ```
 
+If your tool shows a command's output only when it ends, run
+`carlos auth login --console https://console.carloku.com --no-wait`
+instead: it prints the link and code and exits. Show them to the person,
+and once they approve, run `carlos auth login --wait`. A code lasts ten
+minutes.
+
+
 Flags are written `--flag` (`-a`, `-c`, `-e`, `-v` are the short forms);
 the single-dash spellings still parse. The CLI prints a short code;
 approve it in the signed-in browser. Skip
@@ -126,7 +133,8 @@ carlos apps create --app myapp
 ```
 
 Without `--region` the console picks the region nearest you from your
-timezone and says which.
+timezone and says which. If it asks you to try again in a minute (it
+does just after a restart), wait and retry.
 
 App names are unique per account, not globally. With exactly one app in
 the account, later commands infer `--app`; passing it explicitly is never

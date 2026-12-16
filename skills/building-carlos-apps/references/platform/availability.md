@@ -7,10 +7,12 @@ can't be added later**, so ask first.
 
 ## What every app already has
 
-- **Database copies off the box.** By default a route's database is
-  copied about once a second. An operator can set a route to every five
-  minutes or once a day, and a box that dies loses up to that much;
-  `carlos routes` shows each route's replication rung. A sleeping
+- **Database copies off the box.** A hibernating route with a database is
+  copied about once a second by default. An operator can set such a route
+  to every five minutes or once a day, and a box that dies loses up to
+  that much; `carlos routes` shows each route's replication rung. Other
+  routes on a box are covered by the box's own replicator at its own
+  interval. A sleeping
   instance wakes from its copy; a busy one can be ahead of it.
 - **Backup facts.** `carlos instances backups --app <a> --instance <h>`
   shows when the last change was saved, how far history reaches, and the
@@ -43,13 +45,24 @@ should retry, and large uploads should go to the store.
 Stateless copies: deploy each instance once before raising copies, and go
 back to one copy to add an instance. The release command runs once per
 instance and must be safe to repeat; every copy runs every worker;
-`carlos restart --app` is refused, so deploy instead.
+`carlos restart --app` is refused, so deploy instead. When a copy
+switches, a response still streaming from the old build is cut and its
+WebSockets disconnect, so clients must reconnect. A deploy that stops
+partway leaves copies on different builds until you retry, deploy a fix
+or roll back. Deploy apps one at a time.
+
+Before choosing high availability for an app you'll move onto the
+platform: an active high availability region refuses non-hibernating
+binary socket creates and imports (`400`; a hibernating import gets
+`409`), and moves in or out of it.
 
 ## Getting things back
 
 - **A deleted instance:** create it again on the same host with
-  `--restore`. It works for plain instances deleted by the same app, from
-  the console in the region it lived in.
+  `--restore`. It works for plain instances (no seed, import, pool, fleet
+  placement or high availability) that the same app created and deleted
+  after the deployment gained restore, from the console in the region it
+  lived in.
 - **A copy of an instance:** `instances create --from <host>` copies its
   database in the same region, with a fresh environment and an empty
   private store; `--at` picks an earlier transaction.
@@ -62,8 +75,9 @@ instance and must be safe to repeat; every copy runs every worker;
   --verify /up` commits only when the verify path answers 2xx, and can be
   aborted until committed.
 - **Deleted or overwritten objects:** only with store versioning on
-  ([storage](storage.md#versioning)), which is permanent and rules out
-  browser uploads and media conversion.
+  ([storage](storage.md#versioning)): where the operator enabled it, on
+  AWS S3 only, permanent, and ruling out browser uploads and media
+  conversion.
 - **Moving an instance to another region:** an operator workflow with
   planned downtime, off unless the console turns it on, and refused in or
   out of an active high availability region. Plan it with the operator.

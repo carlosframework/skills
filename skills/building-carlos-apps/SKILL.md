@@ -36,8 +36,8 @@ For the simple first-app defaults, use [getting-started](../getting-started/SKIL
   in [getting-started](../getting-started/SKILL.md). For a port, take
   their reason as given and show the gains first.
 - Before designing a feature that takes uploads, plays media, sends email
-  or PDFs, runs background work, moves bulk data or must survive a server
-  failure, read [decide before designing](references/platform.md#decide-before-designing)
+  or PDFs, runs background work, moves bulk data, gives each customer an
+  instance, calls a language model or must survive a server failure, read [decide before designing](references/platform.md#decide-before-designing)
   and that row's page, then agree the app's own limits with the user, such
   as the largest upload. Where the platform sets no limit, the app must
   set and enforce one; never present a missing limit as a feature. High

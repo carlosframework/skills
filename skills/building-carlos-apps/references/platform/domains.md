@@ -49,7 +49,7 @@ the app. Only account owners buy, point or transfer. `buy --not-yet` buys
 without pointing it anywhere, and `carlos domains point` sets it up for an
 app later. `carlos domains transfer <name> --auth-code -` moves a domain
 from another registrar, keeping its nameservers; it can take up to five
-days. Renewal isn't automatic in this release: agree with the operator
+days, or longer if the current registrar doesn't answer. Renewal isn't automatic in this release: agree with the operator
 how a bought domain is renewed. Elsewhere, buy the name at a registrar
 and `attach` it.
 

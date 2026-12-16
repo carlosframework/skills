@@ -119,15 +119,20 @@ Then:
   ([limits](limits.md#email)). `carlos email status` shows today's count.
 - **Submission through the box.** `carlos email submission on` makes
   instances post mail to their control socket instead of holding an SMTP
-  credential. It needs every instance on a build shipped with
-  `--mail submit`, and while it is on, promoting, rolling back or pinning
-  a build without it is refused, canaries included. A rootfs release can't
-  declare it yet.
+  credential. It refuses until every instance runs a build shipped with
+  `--mail submit`, every channel they follow heads one, every box hosting
+  the app has its mailer armed, and the deployment counts sends through
+  SES events. Check `carlos instances --app <a>` first: once it is on, a
+  route with no instance record can't send and its app refuses to start.
+  While it is on, promoting, rolling back or pinning a build without
+  `--mail submit` is refused, canaries included. Switching on or off
+  restarts the app's instances. A rootfs release can't declare it yet.
 - **One sender per instance.** With submission on, `carlos email instance
   create --app <a> --host <h>` gives an instance its own sender, cap and
   pause; `carlos email addresses add` lets it send as one exact address;
   `carlos email per-instance on` makes every instance send only as its
-  own. Remove an instance's sender before deleting the instance.
+  own; it needs the app's old SMTP credential retired first, about a week
+  after submission went on. Remove an instance's sender before deleting the instance.
 
 Source: platform `docs/site/cli.md` (`carlos email`, "Links and mail on a
 custom domain") and release notes v0.58.0, at v0.62.0.

@@ -57,9 +57,9 @@ Out of the box, through the `carlos` CLI and console:
   `carlos_hold=1` while it sleeps (up to 1,000 per host) and resumes them
   with `Last-Event-ID`, which Rastrillo's live pages use from v0.33.0.
   Answer a signed-out stream with 401 or 403, not a redirect.
-- **Backups and restore.** Databases are copied to object storage as they
-  change, about once a second by default (an operator can make a route
-  batched or daily); `carlos db` restores a copy to your machine without
+- **Backups and restore.** A hibernating instance's database is copied to
+  object storage about once a second by default (an operator can make a
+  route batched or daily; other routes use the box's own replicator); `carlos db` restores a copy to your machine without
   touching the live one, for instances that can sleep. High availability,
   for accounts that have it, is chosen at `carlos apps create`
   ([availability](platform/availability.md)).

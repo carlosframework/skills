@@ -16,7 +16,10 @@ another deployment, use its apps domain.
 
 That ships the directory as an immutable release, promotes it to the app's
 entry channel, declares the route, and watches the URL until
-`X-Carlos-Version` reports the build. Nothing else is needed — not
+`X-Carlos-Version` reports the build (behind `carlos gate`, deploy asks
+the console for a pass; if the console refuses one for a static site, the
+host is left unchecked and the deploy still succeeds, so check it
+yourself). Nothing else is needed: not
 `carlos instances enable`, not `carlos instances create`, not a separate
 `carlos domains attach`.
 

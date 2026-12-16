@@ -64,8 +64,15 @@ the registered public fingerprint in `carlos fleets ls`. An app member uses
 the console's fleet status; do not make box access part of an ordinary app
 release or claim that `fleets ls` alone proves the key is installed.
 
+**Stop before replacing a fleet key on a fleet whose instances have
+started.** Each instance's `<host>.env`, `instance.key` and `report.token`
+are kept sealed to the box's secrets key, and a box without the key a copy
+was sealed to won't start that instance; the docs' remedy is to put the
+old key back, and they describe no re-seal. Ask the deployment's operator
+before going further.
+
 Replacing a fleet key is refused while fleet apps still hold sealed values.
-For planned replacement:
+For a planned replacement the operator has agreed:
 
 1. unset each affected secret;
 2. register the new public key;
@@ -75,11 +82,7 @@ For planned replacement:
 5. rotate platform-minted store, email, and relay credentials;
 6. confirm `STALE` is zero.
 
-Keep the old private key until every instance has started under the new
-one. Each instance's `<host>.env`, `instance.key` and `report.token` are
-kept sealed to the box's secrets key, and a box without the key a copy was
-sealed to won't start that instance: put the old key back. Those sealed
-values (`CARLOS_ADMIN_TOKEN`, `CARLOS_INSTANCE_KEY`, `instance.key`,
+The sealed values (`CARLOS_ADMIN_TOKEN`, `CARLOS_INSTANCE_KEY`, `instance.key`,
 `report.token`) can't change once sealed; a box that finds a different
 value refuses to start the instance.
 
@@ -113,9 +116,10 @@ fleet because the CLI cannot safely choose a sealing key. Unset
   on its box: `carlos releases pull v12 --app shop --out v12`,
   `carlos ship --from-release v12 --app shop --version v12-stateless
   --stateless`, then promote that version.
-- **Managed fleets**, where the deployment offers them, add and remove
-  boxes with `carlos fleets boxes add|remove` and show progress in
-  `carlos fleets show`.
+- **Managed fleets**, where the deployment offers them: `carlos fleets
+  create --managed --region <r> --size <s> --boxes <n> <fleet>` previews
+  the request and follows it; `carlos fleets boxes add|remove` and
+  `carlos fleets show` manage it after.
 
 ## Understand public routing
 

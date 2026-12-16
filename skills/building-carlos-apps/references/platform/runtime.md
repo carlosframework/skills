@@ -28,11 +28,14 @@ caches or send through mail submission; it gets `CARLOS_DB`,
 seconds later on a cancel or timeout.
 
 Terminal sessions (`carlos run -it`, `carlos console`) need
-`carlos apps set <app> --interactive on` from an owner, and each one a
-passkey approval in the console (and a second owner's, where set).
+`carlos apps set <app> --interactive on` from an owner. Each session
+needs a passkey approval in the console unless an owner turned that off
+(`--interactive-passkey off`), and a second owner's too where
+`--interactive-owner-approval` is on.
 `carlos apps interactive <app>` shows the app's settings; an app's
 `--interactive-limit` can end sessions before the 6-hour maximum. Plain
-runs need no approval.
+runs need no approval. A console running with host claims refuses every
+run and session (`host_claim`), for people and `run` credentials alike.
 
 For server automation, mint the dedicated role:
 

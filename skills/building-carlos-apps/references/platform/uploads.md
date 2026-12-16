@@ -31,10 +31,12 @@ What the platform does and doesn't do:
 - One presigned `PUT` carries up to 5 GB. Multipart parts are at least
   5 MiB, except the last.
 
-AWS S3's own documented limits, not platform guarantees: at most 10,000
-parts in one multipart upload and 5 TiB per object
-([Amazon S3 quotas](https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html)).
-A browser holding presigned part URLs can upload up to those.
+AWS S3's own documented multipart limits, not platform guarantees: at
+most 10,000 parts per upload, each part 5 MiB to 5 GiB (the last part has
+no minimum), and at most 48.8 TiB per object
+([Amazon S3 multipart upload limits](https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html),
+checked 2026-12-16). A browser holding presigned part URLs can upload up
+to those.
 
 So the app's server enforces its own maximum. Never present "no size
 limit" to the user as a feature. Enforce it in three places:
@@ -44,8 +46,9 @@ limit" to the user as a feature. Enforce it in three places:
    before creating a multipart upload or presigning anything. Keep the
    declared size with the upload's id.
 2. **When presigning.** For a single `PUT`, sign the declared
-   `Content-Length` into the URL. For multipart, choose one part size, at
-   least 5 MiB and at least the declared size divided by 10,000. Presign
+   `Content-Length` into the URL. For multipart, choose one part size: at
+   least 5 MiB, at least the declared size divided by 10,000, and at most
+   5 GiB (so refuse a declared size that would need more). Presign
    only as many `UploadPart` URLs as that size needs, each with its exact
    `Content-Length` signed in, and refuse any other part number.
 3. **After the upload, single or multipart.** `HeadObject` the key. If the
@@ -93,9 +96,10 @@ Uploads and conversion don't wait for a virus scan. Conversion refuses an
 infected object only while the store enforces scanning. If the app must
 use only clean files:
 
-- request a scan of the key and wait for `clean` with the matching ETag
-  ([storage](storage.md#scan-one-object-asynchronously)); anything else is
-  not a verdict;
+- request a scan of the key and use the file only on `clean` with the
+  matching ETag ([storage](storage.md#scan-one-object-asynchronously)).
+  `infected` is the other verdict; `skipped`, `failed`, `pending` and the
+  rest are not verdicts and don't pass the gate;
 - decide what happens above the scanner's size limit, 25 MiB unless the
   operator changed it: those objects come back `skipped`;
 - the scan API covers the app's default store only;
@@ -106,4 +110,4 @@ Source: platform `docs/site/media-conversion.md` ("Uploads from a
 browser", refusals), `docs/site/plans.md` ("Warnings and grace"),
 `docs/site/scan-callbacks.md`, `docs/site/live-streams-bring-your-own-livekit.md`
 ("Virus scanning") and `docs/site/cli.md` (`carlos store`) at v0.62.0.
-S3 part and object limits: AWS's Amazon S3 quotas page.
+S3 part and object limits: AWS's "Amazon S3 multipart upload limits" page.

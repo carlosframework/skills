@@ -84,7 +84,9 @@ specific time; a daily schedule whose handler asks its own database
   sidecar. A hibernating sidecar wakes only on its schedule or
   `carlos sidecars wake`; it is stopped after `--idle` (default 5
   minutes) with nothing to do and after `--max-run` (default 1 hour) per
-  run. `--no-hibernate` keeps it always on.
+    run. `--no-hibernate` keeps it always on. A console operator can pause
+  sidecars for an account: `enable` and `create` then answer 403
+  (`sidecars-paused`), while existing sidecars keep running.
 - **A one-off job** is `carlos run` ([runtime](runtime.md)), which has no
   control socket.
 

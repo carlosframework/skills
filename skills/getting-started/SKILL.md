@@ -78,8 +78,8 @@ them what you chose.
 ## 3. Settle what shapes the build
 
 If the slice takes files from people, plays video or audio, sends email
-or PDFs, runs work on a clock, moves bulk data or must survive a server
-failure, read
+or PDFs, runs work on a clock, moves bulk data, gives each customer an
+instance, calls a language model or must survive a server failure, read
 [decide before designing](../building-carlos-apps/references/platform.md#decide-before-designing)
 and that row's page before building it, even locally. For any upload,
 agree the largest file the app accepts with the operator, put it in one

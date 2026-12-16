@@ -55,7 +55,8 @@ dispatcher).
    might I have access to", never "may I have this". A view across
    tenants (a vendor's dashboard, a person's search over their own
    spaces) has its own pattern: §2 "Seeing across tenants".
-5. **Does it idle?** Instances that sit idle hibernate and cost nothing.
+5. **Does it idle?** Instances that sit idle hibernate and add no awake
+   hours, though on a plan each extra instance still takes an app slot.
    Small units that are used in bursts get the most from this.
 
 **The anti-pattern: tenancy by `WHERE` clause.** One instance, a
@@ -294,11 +295,11 @@ the ones your tenancy actually earns.
 | **Multiple trust classes** | one product, a class per workload (instance, sidecar, central app) | splitting workloads that need plaintext from those that don't | declare now; placement enforcement not built |
 | **Encryption encouraged** | sealed content (A), sealed at rest (B), keys in browsers | the class you pick | rastrillo `crypto`, `vault`, `webauthn` are primitives; app-level E2EE is hand-built |
 | **Continuous security monitoring** | `carlos errors`, `carlos availability`, edge analytics, opt-in virus scanning of stores | nothing | live |
-| **Cost/performance efficiency** | idle instances hibernate to the bucket and cost nothing; the fleet is sized to concurrent use, not headcount | units that idle (smaller units idle more) | live |
+| **Cost/performance efficiency** | idle instances hibernate to the bucket and add no awake hours (each extra instance still takes a plan's app slot); the fleet is sized to concurrent use, not headcount | units that idle (smaller units idle more) | live |
 | **Wake in under 500 ms** | a request for a sleeping instance is held while it wakes | same | live |
-| **Replicated from the first byte** | every database streams to object storage; every wake is a restore | an instance with a database (central apps keep records in the store instead) | live |
+| **Replicated from the first byte** | a hibernating instance's database is copied to object storage about once a second by default (an operator can make it batched or daily); every wake is a restore | an instance with a database (central apps keep records in the store instead) | live |
 | **Export and erasure per tenant** | a tenant's data is its own database and its own objects, never rows mixed with others, so export is copying them and erasure is a bounded list | the unit matching who leaves together | export live (`carlos db pull`); erasure is a procedure you write: `instances delete` deliberately keeps the parked database, replica and store objects, so name each and how it goes |
-| **Residency per app or per instance** | an instance only wakes on a host in its region | per-unit instances, so each customer can be pinned | `carlos apps create --region` (or the region nearest by timezone) and `instances create --region`; check which regions the deployment offers; an app manifest's `regions` allow-list names the home as `""` |
+| **Residency per app or per instance** | an instance only wakes on a host in its region | per-unit instances, so each customer can be pinned | `carlos apps create --region` (or the region nearest by timezone) and `instances create --region`; check which regions the deployment offers, and if the console asks you to try again in a minute (just after a restart), retry rather than guessing the region; an app manifest's `regions` allow-list names the home as `""` |
 | **Self-hostable, first class** | one binary, a bucket and DNS; same binary hosted, on a customer's boxes (`carlos fleets`), or on a self-run platform | nothing; licence class decides what customers may do | live |
 | **One codebase, every deployment** (vendors) | one instance per customer means on-prem is a fleet you administer, not a fork | per-customer instances | customer fleets live; Tito self-hosts in three regions |
 | **API- and agent-driveable** | a JSON API at `/api/v1` and an MCP server at `/api/v1/mcp` over the same operations the pages call; a person mints a token, and an agent's token acts for that person | rastrillo `api`, `mcp`, `apitoken` (`skill/api.md`, `skill/mcp.md`) | in rastrillo; a new app has the wiring |
@@ -361,7 +362,7 @@ Waiting on:           <unshipped platform or rastrillo pieces relied on, by name
 
 | Mistake | Reality |
 |---|---|
-| A platform account per customer | Accounts are the app author's tenancy on the platform. Customers are instances of your app. |
+| A platform account per customer | Accounts are the app author's tenancy on the platform. Customers are instances of your app. The exception is a vendor whose account an operator granted platform access: it runs customer accounts with `carlos platform customers` (platform/commands.md). |
 | A `tenant_id` column in one shared instance | Gives up isolation, erasure, residency and hibernation per tenant. Make the tenant an instance. |
 | A stateful home or hub with its own SQLite | Central apps are stateless; records are objects in the store. |
 | The provisioning credential on the tenant app | Every instance would hold a token that can delete its siblings. It lives on the central app only. |

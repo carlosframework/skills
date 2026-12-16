@@ -14,8 +14,8 @@ The pieces, named once:
 - **CARLOS** is the application architecture (carlosframework.com): one
   static Go binary, one fully-isolated instance per tenant (own process,
   own SQLite file, own unix socket), many instances on one small box,
-  every database continuously replicated to object storage and idle
-  instances hibernating to it. A first app is one instance; what a tenant
+  each hibernating instance's database copied to object storage about once
+  a second by default, and idle instances hibernating to it. A first app is one instance; what a tenant
   is in a bigger product is building-carlos-apps' first decision.
 - **CARLOS Platform** runs CARLOS apps: routing, TLS, replication,
   hibernation, schedules, email. It is open source (MPL-2.0) and

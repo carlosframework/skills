@@ -191,12 +191,19 @@ which was proven end to end on a CARLOS deployment. In short:
   `Authorization` with the LiveKit SDK and refuses one that doesn't
   verify, and it must be safe to run twice. Check `backup_storage_used`
   first: when it is set the upload to the store failed and the recording
-  is at LiveKit, whatever the status says. Otherwise it sends each file's
-  key to media conversion, with `"class": "long"` for anything over 10
-  minutes, and plays the result as above.
+  is at LiveKit, whatever the status says. Convert only on
+  `EGRESS_COMPLETE` or `EGRESS_LIMIT_REACHED`; `EGRESS_FAILED` has no
+  file to convert. Check each file's duration against the conversion
+  limits first (long class at most 3 hours up to 1080p, 75 minutes HDR,
+  30 minutes above 1080p): longer files can't be converted. Then send the
+  key, with `"class": "long"` for anything over 10 minutes, and play the
+  result as above.
 - LiveKit Cloud stops a room recording at 3 hours and a track recording
   at 12 (`EGRESS_LIMIT_REACHED`; the file up to then is in the store).
-  Plan streams and credential lifetimes around that.
+  A 12-hour track recording is longer than any conversion class takes, so
+  keep recordings meant for playback within the conversion limits. Don't
+  run `carlos store rotate --finish` while a recording runs: its upload
+  fails.
 
 **Write-only store credentials are coming, not usable yet.**
 `carlos store credential --write` is merged but switched off on every

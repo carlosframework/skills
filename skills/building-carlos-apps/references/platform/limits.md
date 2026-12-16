@@ -19,8 +19,8 @@ rather than promising a number.
 - **One presigned `PUT` carries up to 5 GB.** Larger files must be
   multipart. [Uploads](uploads.md#uploads-from-the-browser)
 - **Multipart parts are at least 5 MiB, except the last.** Pick one part
-  size per upload. AWS S3 adds its own limits (10,000 parts, 5 TiB per
-  object). [Uploads](uploads.md#the-platform-sets-no-upload-size-limit-your-app-must)
+  size per upload. AWS S3 adds its own limits: 10,000 parts, each 5 MiB
+  to 5 GiB, and 48.8 TiB per object. [Uploads](uploads.md#the-platform-sets-no-upload-size-limit-your-app-must)
 - **Browser uploads: unfinished multipart uploads are removed after a
   day**, so a resumable browser upload has a day to finish.
   [Uploads](uploads.md#uploads-from-the-browser)
@@ -48,7 +48,7 @@ rather than promising a number.
 
 Source: platform `docs/site/media-conversion.md`, `docs/site/plans.md`,
 `docs/site/scan-callbacks.md`, `docs/site/cli.md` (`carlos store`,
-`carlos store scan`); AWS's Amazon S3 quotas page for the S3 limits.
+`carlos store scan`); AWS's "Amazon S3 multipart upload limits" page for the S3 limits.
 
 ## Media conversion
 
@@ -128,7 +128,9 @@ Source: platform `docs/site/plans.md`, `docs/site/cli.md`
   read**, and a busy one can be ahead of it; fleet and pool instances
   can't be read this way. [Runtime](runtime.md#read-database-copies-across-regions)
 - **`carlos instances create --seed-file` takes a SQLite file up to 4
-  GiB.** [CLI docs](https://carlosframework.com/docs/cli#carlos-instances)
+  GiB.** On an owned fleet, only with exactly one active box that keeps
+  each instance in its own directory, and not for an app with process
+  sizes. [CLI docs](https://carlosframework.com/docs/cli#carlos-instances)
 - **One secret read from stdin is at most 64 KiB**, trailing newline
   included. [CLI docs](https://carlosframework.com/docs/cli#carlos-secrets)
 - **One config change carries at most 1 MiB**, all its keys together.
@@ -160,9 +162,14 @@ Source: platform `docs/site/cli.md` (`carlos run`, `carlos db`,
 - **Request bodies forwarded between boxes:** when the edge must read a
   body in full before passing it to another box, it has a configured size
   limit (`413`) and a 10-second deadline (`408` for non-login requests),
-  before the app sees anything. Send large files to the store.
+  before the app sees anything. Send large files to the store. A client
+  that asks before sending a large HTTP/1 upload (curl does) can wait up
+  to a second more for an early refusal such as `401` or `413`.
 - **Event streams held while an instance sleeps:** up to 1,000 per host,
-  opened with `carlos_hold=1` and resumed with `Last-Event-ID`.
+  opened with `carlos_hold=1` and resumed with `Last-Event-ID`. A box's
+  total follows its memory (about 1,000 on a 1 or 2 GiB box, 8,000 at
+  16 GiB), and streams arriving through a fleet or linked deployment's
+  channel are capped at 64 in all.
   [Hosting](../hosting.md#what-carlos-platform-does-for-you)
 - **High availability apps:** during a release or maintenance, requests
   with a body over 64 KiB or of unknown length can get `503` with
@@ -175,7 +182,8 @@ Source: platform `docs/site/cli.md` (`carlos run`, `carlos db`,
 Source: platform `docs/site/rate-limits.md`, `docs/site/cli.md`
 (`carlos apps`, `carlos instances`, `carlos logs`),
 `docs/site/high-availability.md`, `docs/site/stateless-replicas.md`;
-release notes v0.44.0 (forwarded bodies) and v0.41.0 (held streams).
+release notes v0.44.0 (forwarded bodies), v0.41.0 (held streams and the
+channel cap) and v0.57.1 (early upload refusals).
 
 ## Ship, deploy and static sites
 
@@ -187,8 +195,8 @@ release notes v0.44.0 (forwarded bodies) and v0.41.0 (held streams).
 - **Image resizing isn't available.** `--image-sizes` and `carlos images`
   exist as groundwork, but no v0.62 server resizes images; resize in the
   app or at upload.
-- **Ten new apps a day per account**; `carlos share` links draw on the
-  same allowance.
+- **Ten new apps a day per account** (owners of the deployment's ops
+  account are exempt); `carlos share` links draw on the same allowance.
 - **`_redirects` up to 2,000 rules; `_headers` up to 100 paths.**
   [Delivery](delivery.md#static-redirects)
 - **Temporary apps:** at most 20 per account, living 1 hour to 30 days.

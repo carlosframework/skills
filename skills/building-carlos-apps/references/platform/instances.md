@@ -20,11 +20,13 @@ Nothing here needs a box, and nothing here is a workaround:
    <tenant-app> signup`. Store it with `carlos secrets set` on the app
    that runs signup, **never on the tenant app itself**: every tenant
    instance would then hold a token able to delete its siblings.
-3. **Create on signup** — `POST /api/cli/apps/<account>/<tenant-app>/instances`
-   with `Authorization: Bearer <credential>` and a JSON body; `host` is
-   required (one DNS label plus the manifest's domain), `region`,
-   `channel`, `environment` and `message` (the Activity description) are
-   optional. The console writes the
+3. **Create on signup:** the documented interface is
+   `carlos instances create --app <tenant-app> --host <host>` run with that
+   credential (`--region`, `--channel`, `--environment` optional). The
+   public HTTP API is still being designed: Rastrillo's `provision` and
+   the call underneath it (`POST /api/cli/apps/<account>/<tenant-app>/instances`
+   with a JSON body, `host` required) are the console's own route and can
+   change between versions, so pin and test them. The console writes the
    record and announces it, and a box mints the route within seconds.
 4. **Wait for the real thing** before sending the person there: poll
    `https://<host>/api/version` for a 200 (a sub-500 answer is not
@@ -49,14 +51,15 @@ The answers to handle, from the apps that run this:
 |---|---|---|
 | `201` | Created | Wait for `/api/version`, then hand off |
 | `409` | That host already exists, a sibling app owns the label, or earlier data remains at the address (the message names lock, files, replica or other) | Never treat it as yours: pick a new label. On a *retry of your own timed-out call*, `GET` the instance and check it is yours before handing off; a 409 alone doesn't prove the first call worked |
-| `503` | Capacity unknown or no box with room (high availability regions, named pools) | Nothing was created; retry after 60 seconds or the `Retry-After` given |
-
-A host that held one of your instances can come back with its data via
-`"restore": true` on the create ([availability](availability.md#getting-things-back)).
+| `503` | Capacity unknown or no box with room (high availability regions, named pools) | Nothing was created; retry after 60 seconds or the `Retry-After` given. A `503` naming a box that uses different data storage needs the operator, not a retry |
+| `400` / `409` in a high availability region | A non-hibernating binary socket create there is refused `400`; a non-home or pooled create where HA covers every create gets `409` "use the console's home region without a pool" | Fix the placement; retrying the same body won't help |
 | `429` | The credential's own rate limit (it is separate from any person's, so a signup burst never starves your promotes) | Show a sentence and a retry; never loop |
 | `502` / timeout | The console could not complete the write | Retry once with the **same** host |
 | `400` | Bad body, or a host that is not one label plus the manifest's domain | A bug on your side; fail loudly |
 | `401` / `404` | Bad credential, or the wrong account or app (every miss is the same 404) | A configuration bug; fail loudly |
+
+A host that held one of your instances can come back with its data via
+`"restore": true` on the create ([availability](availability.md#getting-things-back)).
 
 Also on the same credential: `GET .../instances` (list), `GET`, `PATCH`
 (reorder or remove addrs, set the probe — adding an upstream address is

@@ -81,7 +81,8 @@ it. `status` reports an unfinished rotation.
 
 ## Request scanning honestly
 
-Scanning is separately opt-in. A member must attest the storage form:
+Unless the plan requires scanning (above), scanning is opt-in. A member
+must attest the storage form:
 
 ```sh
 carlos store scan request --app hello --plaintext
@@ -149,11 +150,13 @@ carlos store versions --app hello --key uploads/a1b2.bin
 carlos store restore --app hello --key uploads/a1b2.bin --version <id>
 ```
 
-Old versions undo deletes and overwrites. They are kept 30 days after
+Versioning exists only where the operator turned it on, and only on AWS
+S3. Old versions undo deletes and overwrites. They are kept 30 days after
 they stop being current, or `--keep-days` up to 365; the period can rise
 but never fall. Once on, versioning stays on. Old versions count toward
 the store's size and the plan's storage. Restore copies a version back
-and refuses one over 5 GiB. A versioned store can't use browser uploads
+and refuses one over 5 GiB, and refuses everything while the store
+blocks uploads because the plan's storage is full. A versioned store can't use browser uploads
 or media conversion, and a store already using either refuses
 versioning: decide before building uploads.
 
